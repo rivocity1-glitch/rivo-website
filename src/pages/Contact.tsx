@@ -158,7 +158,7 @@ export const Contact: React.FC = () => {
                   <p className="text-xs text-brand-gray-muted mt-1 leading-relaxed font-light">For general questions and support.</p>
                 </div>
               </div>
-              <p className="text-sm font-semibold text-brand-black mt-6 break-all">rivocity1@gmail.com</p>
+              <p className="text-sm font-semibold text-brand-black mt-6 break-all">support@rivocity.com</p>
             </motion.div>
 
             {/* Business Enquiries */}
@@ -178,7 +178,7 @@ export const Contact: React.FC = () => {
                   <p className="text-xs text-brand-gray-muted mt-1 leading-relaxed font-light">For partnerships and business enquiries.</p>
                 </div>
               </div>
-              <p className="text-sm font-semibold text-brand-black mt-6 break-all">rivocity1@gmail.com</p>
+              <p className="text-sm font-semibold text-brand-black mt-6 break-all">support@rivocity.com</p>
             </motion.div>
 
             {/* Instagram */}

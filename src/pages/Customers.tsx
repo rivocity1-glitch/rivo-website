@@ -331,7 +331,7 @@ const Customers: React.FC = () => {
           </div>
           <div className="max-w-3xl mx-auto space-y-4">
             <FAQItem question="How do I place an order?" answer="Open the app, browse your favorite local stores, select your items, and checkout in seconds." />
-            <FAQItem question="Which payment methods are available?" answer="You can pay online via UPI, credit/debit cards, or choose Cash on Delivery." />
+            <FAQItem question="Which payment methods are available?" answer="At launch, you can pay using Cash on Delivery. Online payment options will be added after the payment service is enabled." />
             <FAQItem question="Can I track my order?" answer="Yes, you can track your order from the store to your doorstep." />
             <FAQItem question="How long does delivery take?" answer="Since your order comes from a store nearby, delivery is fast and efficient." />
             <FAQItem question="Can I order from multiple stores?" answer="Yes, you can place orders from different stores to get everything you need." />

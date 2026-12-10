@@ -278,7 +278,7 @@ export const HelpCenter: React.FC = () => {
               },
               { 
                 question: "Which payment methods are supported?", 
-                answer: "We support major secure online choices including instant UPI channels, popular credit or debit cards, as well as Cash on Delivery (COD)." 
+                answer: "At launch, orders are paid using Cash on Delivery (COD). Online payments will be added after the payment service is enabled." 
               },
               { 
                 question: "How do refunds work?", 

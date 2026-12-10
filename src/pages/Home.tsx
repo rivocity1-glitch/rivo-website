@@ -129,7 +129,7 @@ const Home: React.FC = () => {
                 { icon: Compass, label: t('home.stats.city', 'First Launch City'), value: 'Baramati' },
                 { icon: Layers, label: t('home.stats.categoriesLabel', 'Vendor Categories'), value: t('home.stats.categories', 'Growing Every Day') },
                 { icon: Zap, label: t('home.stats.deliveryLabel', 'Local Delivery'), value: t('home.stats.delivery', 'Fast & Reliable') },
-                { icon: ShieldCheck, label: t('home.stats.paymentsLabel', 'Payments'), value: t('home.stats.payments', 'COD & UPI') },
+                { icon: ShieldCheck, label: t('home.stats.paymentsLabel', 'Payments'), value: t('home.stats.payments', 'Cash on Delivery') },
               ].map((item) => (
                 <motion.div key={item.label} variants={cardHoverVariants} initial="initial" whileHover="hover" transition={smoothTransition} className="interactive-lift rounded-2xl border border-neutral-200 bg-white p-6">
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2ECC71]/10 text-brand-primary"><item.icon className="h-6 w-6 stroke-[1.8]" /></div>

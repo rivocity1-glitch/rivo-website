@@ -23,7 +23,7 @@ const DeleteAccount: React.FC = () => {
   const [stage, setStage] = useState<Stage>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [request, setRequest] = useState<{ id: string; target_completion_at: string; acknowledgement_email_sent: boolean } | null>(null);
+  const [request, setRequest] = useState<{ id: string; account_type: string; target_completion_at: string; acknowledgement_email_sent: boolean } | null>(null);
 
   const policy = useMemo(() => {
     if (accountType === 'auto') return { title: 'Timing depends on account type', detail: 'We will detect your account after email verification: customers are normally processed within 24 hours; riders and vendors within 1–2 days.' };

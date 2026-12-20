@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Clock3, Mail, Shield, UserRound } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 
 const SUPPORT_EMAIL = 'support@rivocity.com';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -15,8 +14,7 @@ const validType = (value: string | null): value is AccountType =>
   value === 'auto' || value === 'customer' || value === 'rider' || value === 'vendor';
 
 const DeleteAccount: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialType = validType(searchParams.get('type')) ? searchParams.get('type') as AccountType : 'auto';
+  const initialType = validType(new URLSearchParams(window.location.search).get('type')) ? new URLSearchParams(window.location.search).get('type') as AccountType : 'auto';
   const [accountType, setAccountType] = useState<AccountType>(initialType);
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -100,7 +98,6 @@ const DeleteAccount: React.FC = () => {
 
   const changeType = (value: AccountType) => {
     setAccountType(value);
-    setSearchParams(value === 'customer' ? {} : { type: value });
     setStage('email');
     setOtp('');
     setError('');

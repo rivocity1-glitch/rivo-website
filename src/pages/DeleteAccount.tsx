@@ -23,7 +23,7 @@ const DeleteAccount: React.FC = () => {
   const [stage, setStage] = useState<Stage>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [request, setRequest] = useState<{ id: string; target_completion_at: string } | null>(null);
+  const [request, setRequest] = useState<{ id: string; target_completion_at: string; acknowledgement_email_sent: boolean } | null>(null);
 
   const policy = useMemo(() => {
     if (accountType === 'customer') return { title: 'Within 24 hours', detail: 'Customer account requests are normally completed within 24 hours.' };
@@ -88,7 +88,7 @@ const DeleteAccount: React.FC = () => {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.success) throw new Error(payload.error || 'Could not submit your deletion request.');
-      setRequest(payload.request);
+      setRequest({ ...payload.request, acknowledgement_email_sent: !!payload.acknowledgement_email_sent });
       setStage('submitted');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not submit your deletion request.');
@@ -139,7 +139,7 @@ const DeleteAccount: React.FC = () => {
                 <div className="space-y-5">
                   <div className="flex items-start gap-3 rounded-2xl border border-[#2ECC71]/20 bg-[#2ECC71]/10 p-5 text-sm">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary" />
-                    <div><strong>We received your request.</strong><p className="mt-1">An acknowledgement email has been sent to {email}. We will send a second email only after deletion is completed.</p></div>
+                    <div><strong>We received your request.</strong><p className="mt-1">{request.acknowledgement_email_sent ? `An acknowledgement email has been sent to ${email}.` : `Your request is recorded. The acknowledgement email could not be sent; contact ${SUPPORT_EMAIL} if you need confirmation.`} We will send a separate email only after deletion is completed.</p></div>
                   </div>
                   <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm">
                     <p><strong>Request reference:</strong> {request.id}</p>

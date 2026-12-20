@@ -8,15 +8,15 @@ const SUPPORT_EMAIL = 'support@rivocity.com';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-type AccountType = 'customer' | 'rider' | 'vendor';
+type AccountType = 'auto' | 'customer' | 'rider' | 'vendor';
 type Stage = 'email' | 'otp' | 'submitted';
 
 const validType = (value: string | null): value is AccountType =>
-  value === 'customer' || value === 'rider' || value === 'vendor';
+  value === 'auto' || value === 'customer' || value === 'rider' || value === 'vendor';
 
 const DeleteAccount: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialType = validType(searchParams.get('type')) ? searchParams.get('type') as AccountType : 'customer';
+  const initialType = validType(searchParams.get('type')) ? searchParams.get('type') as AccountType : 'auto';
   const [accountType, setAccountType] = useState<AccountType>(initialType);
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -26,6 +26,7 @@ const DeleteAccount: React.FC = () => {
   const [request, setRequest] = useState<{ id: string; target_completion_at: string; acknowledgement_email_sent: boolean } | null>(null);
 
   const policy = useMemo(() => {
+    if (accountType === 'auto') return { title: 'Timing depends on account type', detail: 'We will detect your account after email verification: customers are normally processed within 24 hours; riders and vendors within 1–2 days.' };
     if (accountType === 'customer') return { title: 'Within 24 hours', detail: 'Customer account requests are normally completed within 24 hours.' };
     if (accountType === 'rider') return { title: 'Within 1–2 days', detail: 'Rider requests may take 1–2 days while pending earnings, settlements and verification checks are reviewed.' };
     return { title: 'Within 1–2 days', detail: 'Vendor requests may take 1–2 days while pending payments and settlements are reconciled.' };
@@ -142,7 +143,7 @@ const DeleteAccount: React.FC = () => {
                     <div><strong>We received your request.</strong><p className="mt-1">{request.acknowledgement_email_sent ? `An acknowledgement email has been sent to ${email}.` : `Your request is recorded. The acknowledgement email could not be sent; contact ${SUPPORT_EMAIL} if you need confirmation.`} We will send a separate email only after deletion is completed.</p></div>
                   </div>
                   <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm">
-                    <p><strong>Request reference:</strong> {request.id}</p>
+                    <p><strong>Account type:</strong> {request.account_type}</p><p className="mt-2"><strong>Request reference:</strong> {request.id}</p>
                     <p className="mt-2"><strong>Expected completion:</strong> {new Date(request.target_completion_at).toLocaleString()}</p>
                   </div>
                   <button type="button" onClick={() => { setStage('email'); setRequest(null); setOtp(''); }} className="text-sm font-bold text-brand-primary hover:underline">Submit another request</button>
@@ -152,7 +153,7 @@ const DeleteAccount: React.FC = () => {
                   <div>
                     <label htmlFor="accountType" className="mb-2 block text-sm font-bold">Account type</label>
                     <select id="accountType" value={accountType} onChange={e => changeType(e.target.value as AccountType)} className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 text-sm outline-none focus:border-[#2ECC71]">
-                      <option value="customer">Customer</option><option value="rider">Rider</option><option value="vendor">Vendor / Store</option>
+                      <option value="auto">Detect automatically</option><option value="customer">Customer</option><option value="rider">Rider</option><option value="vendor">Vendor / Store</option>
                     </select>
                   </div>
                   <div>

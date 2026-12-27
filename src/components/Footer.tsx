@@ -14,11 +14,14 @@ export const Footer: React.FC = () => {
   const { t } = useLanguage();
   const navigation = [
     [t('nav.home', 'Home'), '/'],
+    ['Shop', '/shop'],
+    ['Stores', '/stores'],
     [t('nav.customers', 'Customers'), '/customers'],
     [t('nav.vendors', 'Vendors'), '/vendors'],
     [t('nav.riders', 'Riders'), '/riders'],
     ['Real Estate', '/real-estate'],
     ['Fashion', '/fashion'],
+    ['Cart', '/cart'],
     [t('nav.cities', 'Cities'), '/cities'],
     [t('nav.pricing', 'Pricing'), '/pricing'],
     [t('nav.about', 'About'), '/about'],

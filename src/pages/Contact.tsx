@@ -1,406 +1,257 @@
 import React, { useState } from 'react';
-import { motion, type Variants, type Transition } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Check, CheckCircle2, Clock, Copy, Mail } from 'lucide-react';
+import SEO from '../components/SEO';
 import { Button } from '../components/Button';
-import SEO from "../components/SEO";
-import { 
-  ArrowRight, 
-  ChevronDown,
-  Mail,
-  Clock,
-  Briefcase,
-  Users,
-  Store,
-  Bike
-} from 'lucide-react';
-
-const InstagramMark: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3" y="3" width="18" height="18" rx="5" />
-    <circle cx="12" cy="12" r="4" />
-    <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
-  </svg>
-);
-
-const smoothTransition: Transition = {
-  type: "tween",
-  ease: [0.16, 1, 0.3, 1],
-  duration: 0.5
-};
-
-const cardHoverVariants: Variants = {
-  initial: { 
-    y: 0, 
-    scale: 1, 
-    borderColor: "rgba(229, 231, 235, 1)", 
-    boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.02)" 
-  },
-  hover: {
-    y: -4,
-    scale: 1.01, 
-    borderColor: "rgba(46, 204, 113, 0.4)", 
-    boxShadow: "0 16px 32px -12px rgba(46, 204, 113, 0.12)" 
-  }
-};
-
-interface FAQItemProps {
-  question: string;
-  answer: string;
-  isOpen: boolean;
-  onToggle: () => void;
-}
-
-const FAQItem: React.FC<FAQItemProps> = ({ question, answer, isOpen, onToggle }) => {
-  return (
-    <div className="border border-neutral-200 rounded-2xl bg-white overflow-hidden transition-all duration-300">
-      <button 
-        onClick={onToggle}
-        className="w-full text-left p-6 flex items-center justify-between font-bold text-brand-black hover:text-brand-primary transition-colors cursor-pointer"
-      >
-        <span>{question}</span>
-        <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${isOpen ? 'rotate-180 text-brand-primary' : 'text-neutral-400'}`} />
-      </button>
-      <motion.div 
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="overflow-hidden"
-      >
-        <p className="px-6 pb-6 text-sm text-brand-gray-muted leading-relaxed font-light border-t border-neutral-50 pt-3 whitespace-pre-line">
-          {answer}
-        </p>
-      </motion.div>
-    </div>
-  );
-};
+import { useLanguage } from '../i18n/LanguageContext';
+import { INSTAGRAM_URL, SUPPORT_EMAIL } from '../lib/supabase';
 
 export const Contact: React.FC = () => {
-  const [openFaqIndex, setOpenFAQIndex] = useState<number | null>(null);
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
+  const [copied, setCopied] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
-  const toggleFAQ = (index: number) => {
-    setOpenFAQIndex(openFaqIndex === index ? null : index);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setSubmitted(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const subject = formData.subject.trim();
+    const message = formData.message.trim();
+
+    if (!name || !email || !subject || !message) {
+      setError('Please complete all fields before opening the email draft.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    const mailSubject = encodeURIComponent(`[RivoCity Website] ${subject}`);
+    const mailBody = encodeURIComponent(`From: ${name} <${email}>\n\n${message}`);
+    setSubmitted(true);
+    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
   };
 
   return (
-    <div className="bg-white min-h-screen overflow-x-hidden selection:bg-brand-primary selection:text-brand-black">
-      <SEO title="Contact Rivo" description="Get in touch with the Rivo team for support, general questions, or business partnerships." />
-      
-      {/* ================= SECTION 1: HERO ================= */}
-      <section className="relative pt-8 pb-16 md:pt-16 md:pb-24 lg:pb-32" aria-labelledby="contact-hero-heading">
-        <div className="container-custom">
-          <div className="max-w-3xl text-left flex flex-col space-y-8 items-start">
-            
-            {/* Corrected Badge with self-start */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="inline-flex items-center self-start gap-2 px-4 py-2 bg-[#2ECC71]/10 border border-[#2ECC71]/20 rounded-full text-xs font-semibold tracking-wider text-brand-primary uppercase"
-            >
-              Contact
-            </motion.div>
+    <div className="min-h-screen bg-white text-[#0D0D0D]">
+      <SEO
+        title={t('contact.seoTitle', 'Contact — RivoCity')}
+        description={t(
+          'contact.subtitle',
+          'Questions about RivoCity, vendor onboarding, rider opportunities or your account? Reach us directly.',
+        )}
+        canonical="/contact"
+      />
 
-            {/* Headline */}
-            <div className="space-y-4 w-full">
-              <motion.h1 
-                id="contact-hero-heading"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-                className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-brand-black leading-[1.08]"
-              >
-                We're here to help.
-              </motion.h1>
-            </div>
-
-            {/* Paragraph */}
-            <motion.p 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-              className="text-base sm:text-lg lg:text-xl text-brand-gray-muted leading-relaxed font-normal max-w-2xl text-left"
-            >
-              Whether you have a question, business enquiry or need support, we'd love to hear from you.
-            </motion.p>
-
-          </div>
+      {/* Hero */}
+      <section className="border-b border-[#E6E6E1] bg-[#FAF9F7] py-16 md:py-24">
+        <div className="container-custom max-w-5xl">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+            {t('contact.eyebrow', 'Contact RivoCity')}
+          </span>
+          <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.04em] sm:text-6xl">
+            {t('contact.title', 'We’re here to help.')}
+          </h1>
+          <p className="mt-5 max-w-2xl text-base leading-8 text-[#5C5C66] sm:text-lg">
+            {t(
+              'contact.subtitle',
+              'Questions about RivoCity, vendor onboarding, rider opportunities or your account? Reach us directly.',
+            )}
+          </p>
         </div>
       </section>
 
-      {/* ================= SECTION 2: CONTACT INFORMATION ================= */}
-      <section className="py-16 md:py-24 bg-[#FAF9FA] border-t border-neutral-100" aria-label="Contact Channels">
-        <div className="container-custom">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch max-w-6xl mx-auto text-left">
-            
-            {/* Email Support */}
-            <motion.div
-              variants={cardHoverVariants}
-              initial="initial"
-              whileHover="hover"
-              transition={smoothTransition}
-              className="bg-white border border-neutral-200 rounded-2xl p-8 flex flex-col justify-between cursor-pointer shadow-2xs"
-            >
-              <div className="space-y-4">
-                <div className="w-10 h-10 rounded-xl bg-[#FAF9FA] border border-neutral-200/60 flex items-center justify-center text-brand-primary shadow-3xs">
-                  <Mail className="w-5 h-5 stroke-[1.8]" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-brand-black tracking-tight">Email Support</h3>
-                  <p className="text-xs text-brand-gray-muted mt-1 leading-relaxed font-light">For general questions and support.</p>
-                </div>
-              </div>
-              <p className="text-sm font-semibold text-brand-black mt-6 break-all">support@rivocity.com</p>
-            </motion.div>
-
-            {/* Business Enquiries */}
-            <motion.div
-              variants={cardHoverVariants}
-              initial="initial"
-              whileHover="hover"
-              transition={smoothTransition}
-              className="bg-white border border-neutral-200 rounded-2xl p-8 flex flex-col justify-between cursor-pointer shadow-2xs"
-            >
-              <div className="space-y-4">
-                <div className="w-10 h-10 rounded-xl bg-[#FAF9FA] border border-neutral-200/60 flex items-center justify-center text-brand-primary shadow-3xs">
-                  <Briefcase className="w-5 h-5 stroke-[1.8]" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-brand-black tracking-tight">Business Enquiries</h3>
-                  <p className="text-xs text-brand-gray-muted mt-1 leading-relaxed font-light">For partnerships and business enquiries.</p>
-                </div>
-              </div>
-              <p className="text-sm font-semibold text-brand-black mt-6 break-all">support@rivocity.com</p>
-            </motion.div>
-
-            {/* Instagram */}
-            <motion.a
-              href="https://www.instagram.com/rivocity.1/"
-              target="_blank"
-              rel="noopener noreferrer"
-              variants={cardHoverVariants}
-              initial="initial"
-              whileHover="hover"
-              transition={smoothTransition}
-              className="bg-white border border-neutral-200 rounded-2xl p-8 flex flex-col justify-between cursor-pointer shadow-2xs"
-            >
-              <div className="space-y-4">
-                <div className="w-10 h-10 rounded-xl bg-[#FAF9FA] border border-neutral-200/60 flex items-center justify-center text-brand-primary shadow-3xs">
-                  <InstagramMark className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-brand-black tracking-tight">Instagram</h3>
-                  <p className="text-xs text-brand-gray-muted mt-1 leading-relaxed font-light">Follow RivoCity for updates, launches and local stories.</p>
-                </div>
-              </div>
-              <p className="text-sm font-semibold text-brand-black mt-6">@rivocity.1 <ArrowRight className="inline w-4 h-4 ml-1" /></p>
-            </motion.a>
-
-            {/* Business Hours */}
-            <motion.div
-              variants={cardHoverVariants}
-              initial="initial"
-              whileHover="hover"
-              transition={smoothTransition}
-              className="bg-white border border-neutral-200 rounded-2xl p-8 flex flex-col justify-between cursor-pointer shadow-2xs"
-            >
-              <div className="space-y-4">
-                <div className="w-10 h-10 rounded-xl bg-[#FAF9FA] border border-neutral-200/60 flex items-center justify-center text-brand-primary shadow-3xs">
-                  <Clock className="w-5 h-5 stroke-[1.8]" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-brand-black tracking-tight">Business Hours</h3>
-                  <p className="text-xs text-brand-gray-muted mt-1 leading-relaxed font-light">Support is available during business hours.</p>
-                </div>
-              </div>
-              <div className="mt-6 leading-tight">
-                <p className="text-sm font-semibold text-brand-black">Monday – Saturday</p>
-                <p className="text-xs text-brand-gray-muted mt-1 font-light">9:00 AM – 6:00 PM</p>
-              </div>
-            </motion.div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* ================= SECTION 3: SEND US A MESSAGE ================= */}
-      <section className="py-20 md:py-32 bg-white border-t border-neutral-100" aria-labelledby="message-heading">
-        <div className="container-custom max-w-xl mx-auto">
-          
-          <div className="mb-10 text-center">
-            <h2 id="message-heading" className="text-3xl font-extrabold text-brand-black tracking-tight">
-              Send Us a Message
-            </h2>
-          </div>
-
-          <form onSubmit={handleSubmit} className="bg-[#FAF9FA] border border-neutral-200 rounded-3xl p-6 md:p-8 space-y-5 shadow-2xs text-left">
-            <div>
-              <label htmlFor="name" className="block text-xs font-bold text-brand-black uppercase tracking-wider mb-2">Full Name</label>
-              <input 
-                type="text" 
-                id="name" 
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                placeholder="Enter your full name" 
-                className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 text-sm text-brand-black placeholder-neutral-400 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/5 transition-all duration-300"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="email" className="block text-xs font-bold text-brand-black uppercase tracking-wider mb-2">Email Address</label>
-              <input 
-                type="email" 
-                id="email" 
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                placeholder="name@example.com" 
-                className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 text-sm text-brand-black placeholder-neutral-400 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/5 transition-all duration-300"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="subject" className="block text-xs font-bold text-brand-black uppercase tracking-wider mb-2">Subject</label>
-              <input 
-                type="text" 
-                id="subject" 
-                name="subject"
-                value={formData.subject}
-                onChange={handleInputChange}
-                placeholder="How can we help you?" 
-                className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 text-sm text-brand-black placeholder-neutral-400 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/5 transition-all duration-300"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="message" className="block text-xs font-bold text-brand-black uppercase tracking-wider mb-2">Message</label>
-              <textarea 
-                id="message" 
-                name="message"
-                value={formData.message}
-                onChange={handleInputChange}
-                placeholder="Write your message here..." 
-                rows={5}
-                className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 text-sm text-brand-black placeholder-neutral-400 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/5 transition-all duration-300 resize-none"
-                required
-              />
-            </div>
-            <Button variant="primary" type="submit" className="w-full py-4 text-base font-semibold justify-center shadow-xs">
-              Send Message
-            </Button>
-          </form>
-
-        </div>
-      </section>
-
-      {/* ================= SECTION 4: WHO CAN CONTACT US? ================= */}
-      <section className="py-20 md:py-32 bg-[#FAF9FA] border-t border-neutral-100" aria-labelledby="audience-heading">
-        <div className="container-custom">
-          
-          <div className="max-w-3xl mb-16 text-left">
-            <span className="text-xs uppercase tracking-widest text-brand-primary font-bold mb-3 block">Rivo Channels</span>
-            <h2 id="audience-heading" className="text-3xl md:text-5xl font-extrabold text-brand-black tracking-tight leading-tight">
-              Who can contact us?
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
-            {[
-              { icon: Users, title: "Customers", desc: "Questions about orders, payments or your account." },
-              { icon: Store, title: "Businesses", desc: "Questions about selling on Rivo." },
-              { icon: Bike, title: "Riders", desc: "Questions about deliveries or rider accounts." }
-            ].map((card, idx) => {
-              const Icon = card.icon;
-              return (
-                <motion.div
-                  key={idx}
-                  variants={cardHoverVariants}
-                  initial="initial"
-                  whileHover="hover"
-                  transition={smoothTransition}
-                  className="bg-white border border-neutral-200 rounded-2xl p-8 flex flex-col space-y-4 cursor-pointer shadow-2xs"
+      <section className="py-16 md:py-24">
+        <div className="container-custom max-w-5xl">
+          <div className="grid gap-12 lg:grid-cols-12">
+            {/* Channels */}
+            <aside className="space-y-6 lg:col-span-5">
+              <div className="rounded-3xl border border-[#E6E6E1] bg-[#FAF9F7] p-7">
+                <Mail className="h-5 w-5 text-[#16864A]" aria-hidden="true" />
+                <h2 className="mt-4 text-base font-extrabold text-[#0D0D0D]">
+                  {t('common.emailSupport', 'Email support')}
+                </h2>
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="mt-1 block break-all text-sm font-semibold text-[#16864A] hover:underline"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-[#FAF9FA] border border-neutral-200/60 flex items-center justify-center text-brand-primary shadow-3xs">
-                    <Icon className="w-5 h-5 stroke-[1.8]" />
+                  {SUPPORT_EMAIL}
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#DCDCD6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0D0D0D] hover:border-[#2ECC71]"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#2ECC71]" aria-hidden="true" />
+                      {t('common.copied', 'Copied')}
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t('common.copyEmail', 'Copy email')}
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-3xl border border-[#E6E6E1] bg-white p-7 transition-colors hover:border-[#2ECC71]"
+              >
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#5C5C66]">Instagram</p>
+                  <p className="mt-1 text-base font-extrabold text-[#0D0D0D]">@rivocity.1</p>
+                  <p className="mt-1 text-xs text-[#5C5C66]">Updates, launches & rider enquiries</p>
+                </div>
+                <ArrowUpRight className="h-5 w-5 text-[#16864A]" aria-hidden="true" />
+              </a>
+
+              <div className="rounded-3xl border border-[#E6E6E1] bg-white p-7">
+                <Clock className="h-5 w-5 text-[#16864A]" aria-hidden="true" />
+                <h2 className="mt-4 text-base font-extrabold text-[#0D0D0D]">
+                  {t('help.supportHoursTitle', 'Support hours')}
+                </h2>
+                <p className="mt-1 text-sm text-[#5C5C66]">
+                  {t('common.hoursDays', 'Monday – Saturday')}
+                </p>
+                <p className="text-xs text-[#5C5C66]">{t('common.hoursTime', '9:00 AM – 6:00 PM IST')}</p>
+              </div>
+            </aside>
+
+            {/* Compose Form (honest mailto draft — never silently discarded) */}
+            <div className="lg:col-span-7">
+              <div className="rounded-3xl border border-[#E6E6E1] bg-white p-6 sm:p-8">
+                <h2 className="text-2xl font-extrabold tracking-tight text-[#0D0D0D]">
+                  {t('contact.formTitle', 'Compose a message')}
+                </h2>
+                <p className="mt-2 text-xs leading-5 text-[#5C5C66]">
+                  {t(
+                    'contact.formNote',
+                    'To ensure your message is never silently lost, submitting prepares a pre-filled email addressed to support@rivocity.com in your email app.',
+                  )}
+                </p>
+
+                <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="c-name" className="mb-1.5 block text-xs font-bold text-[#0D0D0D]">
+                        {t('contact.name', 'Full name')}
+                      </label>
+                      <input
+                        id="c-name"
+                        type="text"
+                        required
+                        value={formData.name}
+                        onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
+                        placeholder="Your name"
+                        className="w-full rounded-xl border border-[#DCDCD6] bg-white px-4 py-3 text-sm outline-none focus:border-[#2ECC71] focus:ring-4 focus:ring-[#2ECC71]/12"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="c-email" className="mb-1.5 block text-xs font-bold text-[#0D0D0D]">
+                        {t('contact.email', 'Email address')}
+                      </label>
+                      <input
+                        id="c-email"
+                        type="email"
+                        required
+                        value={formData.email}
+                        onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
+                        placeholder="you@example.com"
+                        className="w-full rounded-xl border border-[#DCDCD6] bg-white px-4 py-3 text-sm outline-none focus:border-[#2ECC71] focus:ring-4 focus:ring-[#2ECC71]/12"
+                      />
+                    </div>
                   </div>
+
                   <div>
-                    <h3 className="text-lg font-bold text-brand-black tracking-tight">{card.title}</h3>
-                    <p className="text-sm text-brand-gray-muted mt-2 leading-relaxed font-light">{card.desc}</p>
+                    <label htmlFor="c-subject" className="mb-1.5 block text-xs font-bold text-[#0D0D0D]">
+                      {t('contact.subject', 'Subject')}
+                    </label>
+                    <input
+                      id="c-subject"
+                      type="text"
+                      required
+                      value={formData.subject}
+                      onChange={(e) => setFormData((p) => ({ ...p, subject: e.target.value }))}
+                      placeholder="How can we help?"
+                      className="w-full rounded-xl border border-[#DCDCD6] bg-white px-4 py-3 text-sm outline-none focus:border-[#2ECC71] focus:ring-4 focus:ring-[#2ECC71]/12"
+                    />
                   </div>
-                </motion.div>
-              );
-            })}
-          </div>
 
-        </div>
-      </section>
+                  <div>
+                    <label htmlFor="c-message" className="mb-1.5 block text-xs font-bold text-[#0D0D0D]">
+                      {t('contact.message', 'Message')}
+                    </label>
+                    <textarea
+                      id="c-message"
+                      rows={5}
+                      required
+                      value={formData.message}
+                      onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
+                      placeholder="Write your message…"
+                      className="w-full resize-none rounded-xl border border-[#DCDCD6] bg-white px-4 py-3 text-sm outline-none focus:border-[#2ECC71] focus:ring-4 focus:ring-[#2ECC71]/12"
+                    />
+                  </div>
 
-      {/* ================= SECTION 5: FREQUENTLY ASKED QUESTIONS ================= */}
-      <section className="py-20 md:py-32 bg-white border-t border-neutral-100" aria-labelledby="faq-heading">
-        <div className="container-custom">
-          
-          <div className="max-w-3xl mb-16 mx-auto text-center">
-            <span className="text-xs uppercase tracking-widest text-brand-primary font-bold mb-3 block">Quick Help</span>
-            <h2 id="faq-heading" className="text-3xl md:text-5xl font-extrabold text-brand-black tracking-tight leading-tight">
-              Frequently Asked Questions
-            </h2>
-          </div>
+                  {error && (
+                    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                      {error}
+                    </p>
+                  )}
 
-          <div className="max-w-3xl mx-auto space-y-4 text-left">
-            {[
-              { question: "How long does it take to receive a reply?", answer: "We aim to respond to all enquiries within 24 hours during our working business hours." },
-              { question: "Where can I get order support?", answer: "For immediate help with a live order, please consult our Help Center topics or contact us using our dedicated support email." },
-              { question: "Can businesses contact Rivo before joining?", answer: "Yes, you can drop us an email with your business details, and we will help walk you through the catalog steps before your store launches." },
-              { question: "How do I report a problem?", answer: "Please email our support channel with a brief summary of the issue, and our team will check it right away." },
-              { question: "Can riders contact support?", answer: "Yes. Active riders can drop us a mail regarding account updates, verification statuses, or settlement questions." }
-            ].map((faq, idx) => (
-              <FAQItem 
-                key={idx}
-                question={faq.question} 
-                answer={faq.answer}
-                isOpen={openFaqIndex === idx}
-                onToggle={() => toggleFAQ(idx)}
-              />
-            ))}
-          </div>
+                  {submitted && (
+                    <div className="rounded-xl border border-[#2ECC71]/30 bg-[#2ECC71]/10 p-4 text-xs leading-5 text-[#16864A]">
+                      <p className="flex items-center gap-2 font-bold">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {t('contact.submittedTitle', 'Email draft prepared')}
+                      </p>
+                      <p className="mt-1">
+                        {t(
+                          'contact.submittedBody',
+                          'Your default email app should open with your message to support@rivocity.com. You can also copy the email address below.',
+                        )}
+                      </p>
+                    </div>
+                  )}
 
-        </div>
-      </section>
+                  <Button type="submit" variant="primary" size="lg" className="w-full">
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                    {t('contact.submit', 'Open email draft')}
+                  </Button>
+                </form>
 
-      {/* ================= SECTION 6: FINAL CTA ================= */}
-      <section className="py-20 md:py-32 bg-[#FAF9FA] border-t border-b border-neutral-100" aria-labelledby="final-contact-cta">
-        <div className="container-custom">
-          <div className="max-w-4xl mx-auto text-center flex flex-col items-center space-y-8">
-            
-            <h2 id="final-contact-cta" className="text-4xl md:text-6xl font-black text-brand-black tracking-tight leading-[1.1]">
-              Let's stay connected.
-            </h2>
-            
-            <p className="text-base md:text-lg text-brand-gray-muted font-light leading-relaxed max-w-2xl">
-              If you have a question or need assistance, we're always happy to help.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto pt-4 justify-center">
-              <Button variant="primary" className="px-10 py-4 text-base font-semibold shadow-md shadow-brand-primary/10">
-                Email Support <ArrowRight className="w-5 h-5 ml-1" />
-              </Button>
-              <Button variant="outline" className="px-10 py-4 text-base font-semibold bg-white">
-                Help Center
-              </Button>
+                <p className="mt-5 text-center text-xs text-[#5C5C66]">
+                  Looking for quick answers?{' '}
+                  <Link to="/help" className="font-bold text-[#0D0D0D] underline decoration-[#2ECC71] underline-offset-4">
+                    {t('common.helpCenter', 'Help center')}
+                  </Link>
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
-
     </div>
   );
 };

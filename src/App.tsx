@@ -21,7 +21,17 @@ const Customers = React.lazy(() => import('./pages/Customers'));
 const Riders = React.lazy(() => import('./pages/Riders'));
 const RealEstate = React.lazy(() => import('./pages/RealEstate'));
 const Fashion = React.lazy(() => import('./pages/Fashion'));
-const Marketplace = React.lazy(() => import('./marketplace'));
+const MarketplaceHome = React.lazy(() => import('./marketplace').then(module => ({ default: module.MarketplaceHomePage })));
+const Shop = React.lazy(() => import('./marketplace').then(module => ({ default: module.ShopPage })));
+const Stores = React.lazy(() => import('./marketplace').then(module => ({ default: module.StoresPage })));
+const StoreDetail = React.lazy(() => import('./marketplace').then(module => ({ default: module.StorePage })));
+const ProductDetail = React.lazy(() => import('./marketplace').then(module => ({ default: module.ProductPage })));
+const Cart = React.lazy(() => import('./marketplace').then(module => ({ default: module.CartPage })));
+const Login = React.lazy(() => import('./marketplace').then(module => ({ default: module.LoginPage })));
+const Checkout = React.lazy(() => import('./marketplace').then(module => ({ default: module.CheckoutPage })));
+const Orders = React.lazy(() => import('./marketplace').then(module => ({ default: module.OrdersPage })));
+const OrderDetail = React.lazy(() => import('./marketplace').then(module => ({ default: module.OrderDetailPage })));
+const Account = React.lazy(() => import('./marketplace').then(module => ({ default: module.AccountPage })));
 
 const App: React.FC = () => (
   <LanguageProvider>
@@ -31,18 +41,18 @@ const App: React.FC = () => (
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<MainLayout />}>
-              <Route index element={<Marketplace.MarketplaceHomePage />} />
+              <Route index element={<MarketplaceHome />} />
               <Route path="platform" element={<Home />} />
-              <Route path="shop" element={<Marketplace.ShopPage />} />
-              <Route path="stores" element={<Marketplace.StoresPage />} />
-              <Route path="store/:id" element={<Marketplace.StorePage />} />
-              <Route path="product/:id" element={<Marketplace.ProductPage />} />
-              <Route path="cart" element={<Marketplace.CartPage />} />
-              <Route path="login" element={<Marketplace.LoginPage />} />
-              <Route path="checkout" element={<Marketplace.CheckoutPage />} />
-              <Route path="orders" element={<Marketplace.OrdersPage />} />
-              <Route path="orders/:id" element={<Marketplace.OrderDetailPage />} />
-              <Route path="account" element={<Marketplace.AccountPage />} />
+              <Route path="shop" element={<Shop />} />
+              <Route path="stores" element={<Stores />} />
+              <Route path="store/:id" element={<StoreDetail />} />
+              <Route path="product/:id" element={<ProductDetail />} />
+              <Route path="cart" element={<Cart />} />
+              <Route path="login" element={<Login />} />
+              <Route path="checkout" element={<Checkout />} />
+              <Route path="orders" element={<Orders />} />
+              <Route path="orders/:id" element={<OrderDetail />} />
+              <Route path="account" element={<Account />} />
               <Route path="customers" element={<Customers />} />
               <Route path="riders" element={<Riders />} />
               <Route path="real-estate" element={<RealEstate />} />
@@ -65,5 +75,4 @@ const App: React.FC = () => (
     </BrowserRouter>
   </LanguageProvider>
 );
-
 export default App;

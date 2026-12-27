@@ -1,8 +1,8 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { Link, NavLink } from 'react-router-dom';
+import { ArrowRight, FileText, Info, RefreshCcw, Shield } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import { Button } from './Button';
-import { ArrowRight, FileText, Shield, RefreshCcw } from 'lucide-react';
-import { NavLink } from "react-router-dom";
 
 export interface LegalLayoutProps {
   title: string;
@@ -15,69 +15,40 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
   title,
   lastUpdated,
   children,
-  activePage
+  activePage,
 }) => {
-  // Navigation sidebar configuration mapped to updated application routes
+  const { language, t } = useLanguage();
+
   const navigationItems = [
-    { id: 'terms', name: 'Terms & Conditions', icon: FileText, href: '/legal/terms' },
-    { id: 'privacy', name: 'Privacy Policy', icon: Shield, href: '/legal/privacy' },
-    { id: 'refund', name: 'Refund & Cancellation', icon: RefreshCcw, href: '/legal/refund-policy' }
+    { id: 'terms', name: t('footer.terms', 'Terms & Conditions'), icon: FileText, href: '/legal/terms' },
+    { id: 'privacy', name: t('footer.privacy', 'Privacy Policy'), icon: Shield, href: '/legal/privacy' },
+    { id: 'refund', name: t('footer.refund', 'Refund & Cancellation'), icon: RefreshCcw, href: '/legal/refund-policy' },
   ];
 
   return (
-    <div className="bg-white min-h-screen overflow-x-hidden selection:bg-brand-primary selection:text-brand-black">
-      
-      {/* ================= SECTION 1: HERO ================= */}
-      <section className="relative pt-12 pb-16 md:pt-20 md:pb-24 lg:pt-24 lg:pb-28 border-b border-neutral-100" aria-labelledby="legal-hero-heading">
-        <div className="container-custom max-w-4xl mx-auto text-center">
-          <div className="flex flex-col space-y-6 items-center">
-            
-            {/* Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#2ECC71]/10 border border-[#2ECC71]/20 rounded-full text-xs font-semibold tracking-wider text-brand-primary uppercase"
-            >
-              Legal
-            </motion.div>
-
-            {/* Headline */}
-            <div className="space-y-4">
-              <motion.h1 
-                id="legal-hero-heading"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-                className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-brand-black"
-              >
-                Legal Center
-              </motion.h1>
-            </div>
-
-            {/* Paragraph */}
-            <motion.p 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-              className="text-base sm:text-lg lg:text-xl text-brand-gray-muted leading-relaxed font-normal max-w-2xl"
-            >
-              Everything you need to know about using Rivo, your privacy and our policies.
-            </motion.p>
-
-          </div>
+    <div className="min-h-screen bg-white text-[#0D0D0D]">
+      <section className="border-b border-[#E6E6E1] bg-[#FAF9F7] py-16 md:py-20">
+        <div className="container-custom max-w-5xl">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+            {t('legal.eyebrow', 'Legal Center')}
+          </span>
+          <h1 className="mt-3 text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
+            {t('legal.title', 'Policies & Terms')}
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-[#5C5C66]">
+            {t('legal.subtitle', 'Transparent information about using RivoCity, how your data is handled and how cancellations work.')}
+          </p>
         </div>
       </section>
 
-      {/* ================= SECTION 2: TWO-COLUMN CONTENT AREA ================= */}
-      <section className="py-16 md:py-24 bg-white" aria-label="Policy Documentation">
-        <div className="container-custom max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-start">
-            
-            {/* LEFT COLUMN: STICKY SIDEBAR */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-28 space-y-4 z-10">
-              <div className="bg-[#FAF9FA] border border-neutral-200 rounded-2xl p-4 space-y-2">
-                <p className="text-[10px] uppercase font-bold tracking-widest text-brand-gray-muted px-3 mb-3">Navigation</p>
+      <section className="py-14 md:py-20">
+        <div className="container-custom max-w-6xl">
+          <div className="grid gap-12 lg:grid-cols-12">
+            <aside className="lg:col-span-3 lg:sticky lg:top-28 self-start">
+              <p className="mb-3 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#5C5C66]">
+                {t('footer.legal', 'Legal')}
+              </p>
+              <nav aria-label="Legal navigation" className="space-y-1">
                 {navigationItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = activePage === item.id;
@@ -85,71 +56,76 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
                     <NavLink
                       key={item.id}
                       to={item.href}
-                      className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-bold tracking-tight transition-all duration-300 ${
+                      className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
                         isActive
-                          ? "bg-white border border-neutral-200 text-brand-primary shadow-xs"
-                          : "text-brand-gray-muted hover:text-brand-black hover:bg-neutral-100/50"
+                          ? 'bg-[#0D0D0D] text-white'
+                          : 'text-[#5C5C66] hover:bg-[#FAF9F7] hover:text-[#0D0D0D]'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-brand-primary" : "text-neutral-400"}`} />
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#A8E63A]' : 'text-[#5C5C66]'}`}
+                        aria-hidden="true"
+                      />
                       <span>{item.name}</span>
                     </NavLink>
                   );
                 })}
-              </div>
+                <NavLink
+                  to="/delete-account"
+                  className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#5C5C66] transition-colors hover:bg-[#FAF9F7] hover:text-[#0D0D0D]"
+                >
+                  <Shield className="h-4 w-4 shrink-0 text-[#5C5C66]" aria-hidden="true" />
+                  <span>{t('footer.delete', 'Delete Account')}</span>
+                </NavLink>
+              </nav>
             </aside>
 
-            {/* RIGHT COLUMN: POLICY RENDER AREA */}
-            <main className="lg:col-span-8 w-full max-w-[800px] mx-auto flex flex-col space-y-6">
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-                className="space-y-2 pb-6 border-b border-neutral-100 text-left"
-              >
-                <h2 className="text-3xl md:text-4xl font-black text-brand-black tracking-tight">{title}</h2>
-                <p className="text-xs text-brand-gray-muted font-light">Last Updated: {lastUpdated}</p>
-              </motion.div>
+            <article className="lg:col-span-9">
+              <div className="border-b border-[#E6E6E1] pb-6">
+                <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">{title}</h2>
+                <p className="mt-2 text-xs font-medium text-[#5C5C66]">
+                  {t('legal.lastUpdated', 'Last updated')}: {lastUpdated}
+                </p>
+                {language !== 'en' && (
+                  <p className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#E6E6E1] bg-[#FAF9F7] px-3.5 py-2 text-xs text-[#5C5C66]">
+                    <Info className="h-3.5 w-3.5 shrink-0 text-[#16864A]" aria-hidden="true" />
+                    {t(
+                      'legal.englishNotice',
+                      'Official legal policies are maintained in English for accuracy and legal clarity.',
+                    )}
+                  </p>
+                )}
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                className="prose prose-neutral max-w-none text-left"
-              >
-                {children}
-              </motion.div>
-            </main>
-
+              <div className="mt-8 max-w-3xl">{children}</div>
+            </article>
           </div>
         </div>
       </section>
 
-      {/* ================= SECTION 3: FINAL CTA ================= */}
-      <section className="py-20 md:py-32 bg-[#FAF9FA] border-t border-b border-neutral-100" aria-labelledby="legal-cta-heading">
-        <div className="container-custom">
-          <div className="max-w-4xl mx-auto text-center flex flex-col items-center space-y-8">
-            
-            <h2 id="legal-cta-heading" className="text-4xl md:text-5xl font-black text-brand-black tracking-tight leading-tight">
-              Need help understanding these policies?
+      <section className="border-t border-[#E6E6E1] bg-[#FAF9F7] py-16 md:py-20">
+        <div className="container-custom flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              {t('legal.ctaTitle', 'Need help understanding a policy?')}
             </h2>
-            
-            <p className="text-base md:text-lg text-brand-gray-muted font-light leading-relaxed max-w-2xl">
-              If you have any questions about our policies, our support team is here to help.
+            <p className="mt-2 text-sm text-[#5C5C66]">
+              {t('legal.ctaBody', 'Reach out to our support team and we will be glad to clarify.')}
             </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto pt-4">
-              <Button variant="primary" className="px-10 py-4 text-base font-semibold shadow-md shadow-brand-primary/10">
-                Contact Support <ArrowRight className="w-5 h-5 ml-1" />
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/contact">
+              <Button variant="dark">
+                {t('common.contactUs', 'Contact us')}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
-              <Button variant="outline" className="px-10 py-4 text-base font-semibold bg-white">
-                Help Center
-              </Button>
-            </div>
+            </Link>
+            <Link to="/help">
+              <Button variant="outline">{t('common.helpCenter', 'Help center')}</Button>
+            </Link>
           </div>
         </div>
       </section>
-
     </div>
   );
 };

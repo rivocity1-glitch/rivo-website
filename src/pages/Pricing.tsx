@@ -1,422 +1,238 @@
-import React, { useState, useRef } from 'react';
-import { motion, type Variants, type Transition } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Check, ExternalLink } from 'lucide-react';
+import SEO from '../components/SEO';
 import { Button } from '../components/Button';
-import { 
-  ArrowRight, 
-  ShieldCheck,
-  CheckCircle,
-  ChevronDown,
-  Store,
-  Zap,
-  Layers
-} from 'lucide-react';
+import { AccordionItem } from '../components/AccordionItem';
+import { useLanguage } from '../i18n/LanguageContext';
+import { VENDOR_PORTAL_URL } from '../lib/supabase';
 
-const smoothTransition: Transition = {
-  type: "tween",
-  ease: [0.16, 1, 0.3, 1],
-  duration: 0.5
-};
+const Pricing: React.FC = () => {
+  const { t } = useLanguage();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const registerUrl = `${VENDOR_PORTAL_URL}/login?view=register`;
 
-const cardHoverVariants: Variants = {
-  initial: { 
-    y: 0, 
-    scale: 1, 
-    borderColor: "rgba(229, 231, 235, 1)", 
-    boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.02)" 
-  },
-  hover: {
-    y: -4,
-    scale: 1.01, 
-    borderColor: "rgba(46, 204, 113, 0.4)", 
-    boxShadow: "0 16px 32px -12px rgba(46, 204, 113, 0.12)" 
-  }
-};
+  const comparison = [
+    ['Monthly fee', '₹0', '₹499'],
+    ['Order commission', '5%', '0%'],
+    ['Products', 'Unlimited', 'Unlimited'],
+    ['Orders', 'Unlimited', 'Unlimited'],
+    ['Weekly settlements', 'Yes', 'Yes'],
+    ['Settlement requests / cycle', 'Up to 3', 'Up to 5'],
+    ['Support', 'Standard', 'Priority'],
+  ];
 
-export interface PricingPlan {
-  id: string;
-  name: string;
-  price: string;
-  period: string;
-  description: string;
-  pros: string[];
-  cons: string[];
-  footerNote: string;
-}
-
-export interface ComparisonRow {
-  featureName: string;
-  freeValue: string;
-  basicValue: string;
-}
-
-const placeholderPlans: PricingPlan[] = [
-  {
-    id: "free",
-    name: "Free",
-    price: "₹0",
-    period: "mo",
-    description: "Start selling locally with no monthly subscription costs.",
-    pros: [
-      "Unlimited products",
-      "Unlimited orders",
-      "Weekly settlements",
-      "Maximum 3 settlement requests per settlement cycle",
-      "Standard support"
-    ],
-    cons: [
-      "5% commission on each completed order"
-    ],
-    footerNote: "Ideal for businesses getting started."
-  },
-  {
-    id: "basic",
-    name: "Basic",
-    price: "₹499",
-    period: "mo",
-    description: "Remove order commissions in exchange for a simple monthly flat rate.",
-    pros: [
-      "0% commission on completed orders",
-      "Unlimited products",
-      "Unlimited orders",
-      "Weekly settlements",
-      "Maximum 5 settlement requests per settlement cycle",
-      "Priority support"
-    ],
-    cons: [],
-    footerNote: "Best for businesses that want zero commission."
-  }
-];
-
-const placeholderComparison: ComparisonRow[] = [
-  { featureName: "Monthly Fee", freeValue: "₹0", basicValue: "₹499" },
-  { featureName: "Commission", freeValue: "5%", basicValue: "0%" },
-  { featureName: "Products", freeValue: "Unlimited", basicValue: "Unlimited" },
-  { featureName: "Orders", freeValue: "Unlimited", basicValue: "Unlimited" },
-  { featureName: "Weekly Settlements", freeValue: "Yes", basicValue: "Yes" },
-  { featureName: "Settlement Requests", freeValue: "Maximum 3 settlement requests per settlement cycle", basicValue: "Maximum 5 settlement requests per settlement cycle" },
-  { featureName: "Support", freeValue: "Standard", basicValue: "Priority" }
-];
-
-interface FAQItemProps {
-  question: string;
-  answer: string;
-  isOpen: boolean;
-  onToggle: () => void;
-}
-
-const FAQItem: React.FC<FAQItemProps> = ({ question, answer, isOpen, onToggle }) => {
-  return (
-    <div className="border border-neutral-200 rounded-2xl bg-white overflow-hidden transition-all duration-300">
-      <button 
-        onClick={onToggle}
-        className="w-full text-left p-6 flex items-center justify-between font-bold text-brand-black hover:text-brand-primary transition-colors cursor-pointer"
-      >
-        <span>{question}</span>
-        <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${isOpen ? 'rotate-180 text-brand-primary' : 'text-neutral-400'}`} />
-      </button>
-      <motion.div 
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="overflow-hidden"
-      >
-        <p className="px-6 pb-6 text-sm text-brand-gray-muted leading-relaxed font-light border-t border-neutral-50 pt-3 whitespace-pre-line">
-          {answer}
-        </p>
-      </motion.div>
-    </div>
-  );
-};
-
-export const Pricing: React.FC = () => {
-  const [openFaqIndex, setOpenFAQIndex] = useState<number | null>(null);
-  const navigate = useNavigate();
-  const comparisonRef = useRef<HTMLDivElement>(null);
-
-  const toggleFAQ = (index: number) => {
-    setOpenFAQIndex(openFaqIndex === index ? null : index);
-  };
-
-  const handleContactClick = () => {
-    navigate('/contact');
-  };
-
-  const scrollToComparison = () => {
-    comparisonRef.current?.scrollIntoView({
-      behavior: "smooth"
-    });
-  };
+  const faqs = [
+    {
+      q: 'Why does the Free plan have a 5% commission?',
+      a: 'The Free plan removes fixed monthly cost so any local shop can start on RivoCity immediately. A 5% commission applies only on completed orders.',
+    },
+    {
+      q: 'Why does the Basic plan have 0% commission?',
+      a: 'Basic replaces per-order commission with a predictable ₹499 monthly subscription.',
+    },
+    {
+      q: 'How often are settlements handled?',
+      a: 'Settlements are processed according to the cycle and policies visible inside the Vendor Portal. Current Terms & Conditions also explain reconciliation and timing details.',
+    },
+    {
+      q: 'Can I switch plans later?',
+      a: 'Yes, you can upgrade or change plans as available inside the Vendor Portal.',
+    },
+  ];
 
   return (
-    <div className="bg-white min-h-screen overflow-x-hidden selection:bg-brand-primary selection:text-brand-black">
-      
-      {/* ================= SECTION 1: HERO ================= */}
-      <section className="relative pt-8 pb-16 md:pt-16 md:pb-24 lg:pb-32" aria-labelledby="pricing-hero-heading">
+    <div className="min-h-screen bg-white text-[#0D0D0D]">
+      <SEO
+        title={t('pricing.seoTitle', 'Pricing — RivoCity')}
+        description={t(
+          'pricing.subtitle',
+          'Start with zero monthly fee or remove order commission with a flat monthly plan.',
+        )}
+        canonical="/pricing"
+      />
+
+      {/* Hero */}
+      <section className="border-b border-[#E6E6E1] bg-[#FAF9F7] py-16 md:py-24">
         <div className="container-custom">
-          <div className="max-w-3xl text-left flex flex-col space-y-8 items-start">
-            
-            {/* Corrected Badge with self-start */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="inline-flex items-center self-start gap-2 px-4 py-2 bg-[#2ECC71]/10 border border-[#2ECC71]/20 rounded-full text-xs font-semibold tracking-wider text-brand-primary uppercase"
-            >
-              Pricing
-            </motion.div>
-
-            {/* Headline */}
-            <div className="space-y-4 w-full">
-              <motion.h1 
-                id="pricing-hero-heading"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-                className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-brand-black leading-[1.08]"
-              >
-                Simple and transparent pricing <br />
-                <span className="text-brand-primary">for local businesses.</span>
-              </motion.h1>
-            </div>
-
-            {/* Paragraph */}
-            <motion.p 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-              className="text-base sm:text-lg lg:text-xl text-brand-gray-muted leading-relaxed font-normal max-w-2xl text-left"
-            >
-              Choose the plan that best fits your business. Whether you're just getting started or looking to grow, Rivo offers flexible options designed for local businesses.
-            </motion.p>
-
-            {/* Actions */}
-            <motion.div 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
-              className="flex flex-col sm:flex-row gap-4 pt-2 w-full sm:w-auto"
-            >
-              <Button onClick={scrollToComparison} variant="primary" className="px-8 py-4 text-base font-semibold shadow-md shadow-brand-primary/10">
-                Compare Plans <ArrowRight className="w-5 h-5 ml-1" />
-              </Button>
-              <Button onClick={handleContactClick} variant="outline" className="px-8 py-4 text-base font-semibold bg-white">
-                Contact Us
-              </Button>
-            </motion.div>
-
+          <div className="max-w-3xl">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+              {t('pricing.eyebrow', 'Vendor Pricing')}
+            </span>
+            <h1 className="mt-4 text-balance text-4xl font-extrabold leading-[1.06] tracking-[-0.04em] sm:text-6xl">
+              {t('pricing.title', 'Simple, transparent pricing for local businesses.')}
+            </h1>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-[#5C5C66] sm:text-lg">
+              {t(
+                'pricing.subtitle',
+                'Start with zero monthly fee or remove order commission with a flat monthly plan.',
+              )}
+            </p>
           </div>
         </div>
       </section>
 
-      {/* ================= SECTION 2: PRICING CARDS ================= */}
-      <section className="py-16 md:py-24 bg-[#FAF9FA] border-t border-neutral-100" aria-label="Subscription Options">
-        <div className="container-custom">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto text-left">
-            {placeholderPlans.map((plan) => (
-              <motion.div
-                key={plan.id}
-                variants={cardHoverVariants}
-                initial="initial"
-                whileHover="hover"
-                transition={smoothTransition}
-                className="bg-white border rounded-3xl p-8 flex flex-col justify-between relative cursor-pointer border-neutral-200 shadow-2xs"
-              >
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-xl font-extrabold text-brand-black tracking-tight">{plan.name}</h3>
-                    <p className="text-sm text-brand-gray-muted mt-2 font-light leading-relaxed">{plan.description}</p>
-                  </div>
-
-                  <div className="flex items-baseline gap-1 pt-2">
-                    <span className="text-4xl md:text-5xl font-black text-brand-black tracking-tight">{plan.price}</span>
-                    <span className="text-sm text-brand-gray-muted font-light">/{plan.period}</span>
-                  </div>
-
-                  {/* PROS LIST */}
-                  <div className="border-t border-neutral-100 pt-6">
-                    <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-4">Pros</p>
-                    <ul className="space-y-3">
-                      {plan.pros.map((feature, idx) => (
-                        <li key={idx} className="flex items-start gap-2.5 text-sm text-brand-gray-muted font-light">
-                          <CheckCircle className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* CONS LIST */}
-                  {plan.cons.length > 0 && (
-                    <div className="pt-2">
-                      <p className="text-xs font-bold text-red-500 uppercase tracking-wider mb-4">Cons</p>
-                      <ul className="space-y-3">
-                        {plan.cons.map((feature, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5 text-sm text-brand-gray-muted font-light">
-                            <span className="w-4 h-4 text-red-500 shrink-0 mt-0.5 font-bold flex items-center justify-center text-xs">✕</span>
-                            <span>{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+      {/* Plans */}
+      <section className="border-b border-[#E6E6E1] py-20 md:py-24">
+        <div className="container-custom max-w-5xl">
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Free Plan */}
+            <div className="flex flex-col justify-between rounded-[2rem] border border-[#E6E6E1] bg-white p-8 sm:p-10">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#5C5C66]">Free</p>
+                <div className="mt-4 flex items-baseline gap-1">
+                  <span className="text-5xl font-extrabold tracking-tight">₹0</span>
+                  <span className="text-sm text-[#5C5C66]">/month</span>
                 </div>
+                <p className="mt-3 text-sm leading-6 text-[#5C5C66]">
+                  Ideal for local businesses getting started without fixed monthly cost.
+                </p>
+                <ul className="mt-8 space-y-3 text-sm">
+                  {[
+                    'Unlimited products & orders',
+                    'Weekly settlements (up to 3 requests/cycle)',
+                    'Standard support',
+                    '5% commission on completed orders',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2ECC71]" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <a href={registerUrl} target="_blank" rel="noopener noreferrer" className="mt-10">
+                <Button variant="outline" size="lg" className="w-full">
+                  {t('common.registerStore', 'Register your store')}
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </a>
+            </div>
 
-                <div className="pt-8 text-center border-t border-neutral-50 mt-6">
-                  <p className="text-xs font-medium text-brand-gray-muted italic">
-                    {plan.footerNote}
-                  </p>
+            {/* Basic Plan */}
+            <div className="flex flex-col justify-between rounded-[2rem] border border-[#0D0D0D] bg-[#0D0D0D] p-8 text-white sm:p-10">
+              <div>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#A8E63A]">Basic</p>
+                  <span className="rounded-full bg-[#2ECC71] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0D0D0D]">
+                    0% Commission
+                  </span>
                 </div>
-              </motion.div>
-            ))}
+                <div className="mt-4 flex items-baseline gap-1">
+                  <span className="text-5xl font-extrabold tracking-tight">₹499</span>
+                  <span className="text-sm text-neutral-400">/month</span>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-neutral-400">
+                  Best for active stores that prefer a predictable flat fee with zero order commission.
+                </p>
+                <ul className="mt-8 space-y-3 text-sm">
+                  {[
+                    '0% commission on completed orders',
+                    'Unlimited products & orders',
+                    'Weekly settlements (up to 5 requests/cycle)',
+                    'Priority support',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#A8E63A]" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <a href={registerUrl} target="_blank" rel="noopener noreferrer" className="mt-10">
+                <Button variant="primary" size="lg" className="w-full">
+                  {t('common.registerStore', 'Register your store')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </a>
+            </div>
           </div>
 
-          <p className="text-xs text-brand-gray-muted text-center mt-12 font-light max-w-md mx-auto">
-            Pricing and subscription features may evolve as Rivo grows and introduces new platform capabilities.
+          <p className="mt-8 text-center text-xs text-[#5C5C66]">
+            {t(
+              'pricing.note',
+              'Pricing and subscription terms may evolve as RivoCity grows. Confirm current terms in the Vendor Portal.',
+            )}
           </p>
         </div>
       </section>
 
-      {/* ================= SECTION 3: FEATURE COMPARISON ================= */}
-      <section ref={comparisonRef} className="py-20 md:py-32 bg-white border-t border-neutral-100" aria-labelledby="comparison-heading">
+      {/* Comparison */}
+      <section className="border-b border-[#E6E6E1] bg-[#FAF9F7] py-20 md:py-24">
         <div className="container-custom max-w-4xl">
-          
-          <div className="max-w-3xl mb-16 text-left">
-            <span className="text-xs uppercase tracking-widest text-brand-primary font-bold mb-3 block">Granular Breakdown</span>
-            <h2 id="comparison-heading" className="text-3xl md:text-5xl font-extrabold text-brand-black tracking-tight leading-tight">
-              Compare Features
-            </h2>
-          </div>
-
-          <div className="w-full overflow-x-auto border border-neutral-200 rounded-3xl bg-white shadow-2xs">
-            <table className="w-full min-w-[600px] text-left border-collapse">
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            {t('pricing.compareTitle', 'Side-by-side comparison')}
+          </h2>
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-[#E6E6E1] bg-white">
+            <table className="w-full min-w-[480px] text-left text-sm">
               <thead>
-                <tr className="bg-[#FAF9FA] border-b border-neutral-200">
-                  <th className="p-6 text-sm font-bold text-brand-black uppercase tracking-wider w-2/5">Plan Tier Features</th>
-                  <th className="p-6 text-sm font-bold text-brand-black uppercase tracking-wider w-1/5">Free</th>
-                  <th className="p-6 text-sm font-bold text-brand-black uppercase tracking-wider w-2/5">Basic</th>
+                <tr className="border-b border-[#E6E6E1] bg-[#FAF9F7]">
+                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-[#5C5C66]">
+                    Feature
+                  </th>
+                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-[#0D0D0D]">
+                    Free
+                  </th>
+                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-[#16864A]">
+                    Basic
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
-                {placeholderComparison.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-neutral-50/50 transition-colors">
-                    <td className="p-6 text-sm font-semibold text-brand-black">{row.featureName}</td>
-                    <td className="p-6 text-sm text-brand-gray-muted font-light">{row.freeValue}</td>
-                    <td className="p-6 text-sm text-brand-gray-muted font-light bg-brand-primary/5">{row.basicValue}</td>
+              <tbody className="divide-y divide-[#F0F0EB]">
+                {comparison.map(([feat, freeVal, basicVal]) => (
+                  <tr key={feat}>
+                    <td className="px-6 py-4 font-semibold text-[#0D0D0D]">{feat}</td>
+                    <td className="px-6 py-4 text-[#5C5C66]">{freeVal}</td>
+                    <td className="bg-[#2ECC71]/[0.04] px-6 py-4 font-semibold text-[#0D0D0D]">
+                      {basicVal}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-
         </div>
       </section>
 
-      {/* ================= SECTION 4: WHY CHOOSE RIVO ================= */}
-      <section className="py-20 md:py-32 bg-[#FAF9FA] border-t border-neutral-100" aria-labelledby="why-pricing-heading">
-        <div className="container-custom">
-          
-          <div className="max-w-3xl mb-16 text-left">
-            <span className="text-xs uppercase tracking-widest text-brand-primary font-bold mb-3 block">Fair Standards</span>
-            <h2 id="why-pricing-heading" className="text-3xl md:text-5xl font-extrabold text-brand-black tracking-tight leading-tight">
-              Honest pricing models.
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
-            {[
-              { icon: ShieldCheck, title: "Transparent Pricing", desc: "Know exactly what you pay with no hidden charges." },
-              { icon: Store, title: "Unlimited Products", desc: "List as many products as your business needs." },
-              { icon: Zap, title: "Unlimited Orders", desc: "Serve as many customers as your business can handle." },
-              { icon: Layers, title: "Weekly Settlements", desc: "Receive regular payouts with a simple settlement process." }
-            ].map((card, idx) => {
-              const Icon = card.icon;
-              return (
-                <div key={idx} className="bg-white border border-neutral-200 rounded-2xl p-6 flex flex-col space-y-4 shadow-2xs">
-                  <div className="w-10 h-10 rounded-xl bg-[#FAF9FA] border border-neutral-200/60 flex items-center justify-center text-brand-primary">
-                    <Icon className="w-5 h-5 stroke-[1.8]" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-brand-black tracking-tight">{card.title}</h3>
-                    <p className="text-xs text-brand-gray-muted mt-1.5 leading-relaxed font-light">{card.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-      </section>
-
-      {/* ================= SECTION 5: FREQUENTLY ASKED QUESTIONS ================= */}
-      <section className="py-20 md:py-32 bg-white border-t border-neutral-100" aria-labelledby="faq-heading">
-        <div className="container-custom">
-          
-          <div className="max-w-3xl mb-16 mx-auto text-center">
-            <span className="text-xs uppercase tracking-widest text-brand-primary font-bold mb-3 block">Pricing Help</span>
-            <h2 id="faq-heading" className="text-3xl md:text-5xl font-extrabold text-brand-black tracking-tight leading-tight">
-              Frequently Asked Questions
-            </h2>
-          </div>
-
-          <div className="max-w-3xl mx-auto space-y-4 text-left">
-            {[
-              { 
-                question: "Why does the Free plan have commission?", 
-                answer: "The Free plan allows businesses to join Rivo without a monthly subscription. A 5% commission is charged only on completed orders." 
-              },
-              { 
-                question: "Why does the Basic plan have 0% commission?", 
-                answer: "The Basic plan removes order commission in exchange for a monthly subscription of ₹499." 
-              },
-              { 
-                question: "How often are settlements processed?", 
-                answer: "Settlements are processed weekly." 
-              },
-              { 
-                question: "How many settlement requests can I make?", 
-                answer: "Free Plan\nMaximum 3 settlement requests per weekly settlement cycle.\n\nBasic Plan\nMaximum 5 settlement requests per weekly settlement cycle." 
-              },
-              { 
-                question: "Can I change my plan later?", 
-                answer: "Yes. You can upgrade or downgrade your subscription whenever available." 
-              }
-            ].map((faq, idx) => (
-              <FAQItem 
-                key={idx}
-                question={faq.question} 
-                answer={faq.answer}
-                isOpen={openFaqIndex === idx}
-                onToggle={() => toggleFAQ(idx)}
+      {/* FAQ */}
+      <section className="py-20 md:py-24">
+        <div className="container-custom max-w-3xl">
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            {t('pricing.faqTitle', 'Pricing questions')}
+          </h2>
+          <div className="mt-8 border-t border-[#E6E6E1]">
+            {faqs.map((f, idx) => (
+              <AccordionItem
+                key={f.q}
+                question={f.q}
+                answer={f.a}
+                isOpen={openFaq === idx}
+                onToggle={() => setOpenFaq(openFaq === idx ? null : idx)}
               />
             ))}
           </div>
-
         </div>
       </section>
 
-      {/* ================= SECTION 6: FINAL CTA ================= */}
-      <section className="py-20 md:py-32 bg-[#FAF9FA] border-t border-b border-neutral-100" aria-labelledby="final-pricing-cta">
-        <div className="container-custom">
-          <div className="max-w-4xl mx-auto text-center flex flex-col items-center space-y-8">
-            
-            <h2 id="final-pricing-cta" className="text-4xl md:text-6xl font-black text-brand-black tracking-tight leading-[1.1]">
-              Choose the plan that works for your business.
+      {/* CTA */}
+      <section className="border-t border-[#E6E6E1] bg-[#FAF9F7] py-16">
+        <div className="container-custom flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              {t('pricing.ctaTitle', 'Choose the plan that fits your store.')}
             </h2>
-            
-            <p className="text-base md:text-lg text-brand-gray-muted font-light leading-relaxed max-w-2xl">
-              Whether you're just getting started or looking to eliminate commission fees, Rivo offers simple pricing designed for local businesses.
+            <p className="mt-2 text-sm text-[#5C5C66]">
+              {t('pricing.ctaBody', 'Register your business on the Vendor Portal or ask our team any questions.')}
             </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto pt-4 justify-center">
-              <Button onClick={handleContactClick} variant="outline" className="px-10 py-4 text-base font-semibold bg-white">
-                Contact Us
-              </Button>
-            </div>
           </div>
+          <Link to="/contact">
+            <Button variant="dark">
+              {t('common.contactUs', 'Contact us')}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </Link>
         </div>
       </section>
-
     </div>
   );
 };

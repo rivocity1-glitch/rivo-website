@@ -6,11 +6,13 @@ import { addCartLine } from './cart';
 import { supabaseWeb } from './client';
 
 type Product = { id: string; vendor_id: string; name: string; description?: string | null; category_id?: string | null; price: number; stock: number; image_url?: string | null; status: string; mrp?: number | null; manufacturer?: string | null; brand?: string | null; pack_size?: string | null; };
-type Vendor = { id: string; shop_name: string; status: string; };\ntype Category = { id: string; name: string; slug: string; icon?: string | null; image_url?: string | null; };
+type Vendor = { id: string; shop_name: string; status: string; };
+type Category = { id: string; name: string; slug: string; icon?: string | null; image_url?: string | null; };
 type Profile = { vendor_id: string; tagline?: string | null; banner_url?: string | null; address?: string | null; store_status?: string | null; store_name?: string | null; };
 const money = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value || 0);
 const PRODUCT_QUERY = 'select=id,vendor_id,name,description,category_id,price,stock,image_url,status,mrp,manufacturer,brand,pack_size&status=eq.active&stock=gt.0&order=name.asc&limit=100';
-const STORE_QUERY = 'select=id,shop_name,status&status=eq.approved&order=shop_name.asc&limit=100';\nconst CATEGORY_QUERY = 'select=id,name,slug,icon,image_url&status=eq.active&is_visible_in_storefront=eq.true&order=display_order.asc.nullslast,name.asc&limit=100';
+const STORE_QUERY = 'select=id,shop_name,status&status=eq.approved&order=shop_name.asc&limit=100';
+const CATEGORY_QUERY = 'select=id,name,slug,icon,image_url&status=eq.active&is_visible_in_storefront=eq.true&order=display_order.asc.nullslast,name.asc&limit=100';
 
 function Intro({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return <div className="mb-8"><p className="text-xs font-extrabold uppercase tracking-[.18em] text-emerald-700">{eyebrow}</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">{title}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">{description}</p></div>;
@@ -18,7 +20,12 @@ function Intro({ eyebrow, title, description }: { eyebrow: string; title: string
 function Empty({ title, body, retry }: { title: string; body: string; retry?: () => void }) {
   return <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-12 text-center"><PackageSearch className="mx-auto mb-3 text-neutral-400" size={30}/><h2 className="font-bold text-neutral-900">{title}</h2><p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-neutral-600">{body}</p>{retry && <button onClick={retry} className="mt-5 rounded-full bg-neutral-900 px-5 py-2.5 text-sm font-bold text-white">Try again</button>}</div>;
 }
-function useCategories() {\n  const [categories,setCategories]=useState<Category[]>([]);\n  useEffect(()=>{supabaseWeb.get<Category[]>('product_categories',CATEGORY_QUERY).then(setCategories).catch(()=>setCategories([]));},[]);\n  return categories;\n}\nfunction useProducts() {
+function useCategories() {
+  const [categories,setCategories]=useState<Category[]>([]);
+  useEffect(()=>{supabaseWeb.get<Category[]>('product_categories',CATEGORY_QUERY).then(setCategories).catch(()=>setCategories([]));},[]);
+  return categories;
+}
+function useProducts() {
   const [products,setProducts]=useState<Product[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');

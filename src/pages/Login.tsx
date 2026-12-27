@@ -16,7 +16,8 @@ const Login: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { isAuthenticated, authError, clearAuthError, verifyCustomerForUser } = useAuth();
 
-  const redirectTarget = getSafeRedirectPath(searchParams.get('redirect'), '/account');
+  const rawRedirect = searchParams.get('redirect') || (searchParams.get('next') === 'checkout' ? '/checkout' : searchParams.get('next'));
+  const redirectTarget = getSafeRedirectPath(rawRedirect, '/account');
 
   const [method, setMethod] = useState<LoginMethod>('password');
   const [email, setEmail] = useState('');

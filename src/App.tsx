@@ -32,6 +32,38 @@ const Riders = React.lazy(() => import('./pages/Riders'));
 const RealEstate = React.lazy(() => import('./pages/RealEstate'));
 const Fashion = React.lazy(() => import('./pages/Fashion'));
 
+// Complete web marketplace routes (kept alongside the introductory RivoCity homepage)
+const MarketplaceHome = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.MarketplaceHomePage })),
+);
+const Shop = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.ShopPage })),
+);
+const Stores = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.StoresPage })),
+);
+const StoreDetail = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.StorePage })),
+);
+const ProductDetail = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.ProductPage })),
+);
+const Cart = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.CartPage })),
+);
+const Checkout = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.CheckoutPage })),
+);
+const MarketplaceOrders = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.OrdersPage })),
+);
+const OrderDetail = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.OrderDetailPage })),
+);
+const Addresses = React.lazy(() =>
+  import('./marketplace').then((module) => ({ default: module.AddressesPage })),
+);
+
 const App: React.FC = () => (
   <MotionConfig reducedMotion="user">
     <LanguageProvider>
@@ -41,12 +73,50 @@ const App: React.FC = () => (
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<MainLayout />}>
+                {/* Introductory RivoCity platform experience stays on "/" */}
                 <Route index element={<Home />} />
+                <Route path="platform" element={<Home />} />
                 <Route path="explore" element={<Explore />} />
+
+                {/* Dedicated marketplace routes */}
+                <Route path="marketplace" element={<MarketplaceHome />} />
+                <Route path="shop" element={<Shop />} />
+                <Route path="stores" element={<Stores />} />
+                <Route path="store/:id" element={<StoreDetail />} />
+                <Route path="product/:id" element={<ProductDetail />} />
+                <Route path="cart" element={<Cart />} />
+                <Route
+                  path="checkout"
+                  element={
+                    <ProtectedRoute>
+                      <Checkout />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="orders"
+                  element={
+                    <ProtectedRoute>
+                      <MarketplaceOrders />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="orders/:id"
+                  element={
+                    <ProtectedRoute>
+                      <OrderDetail />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Shared customer authentication & password recovery */}
                 <Route path="login" element={<Login />} />
                 <Route path="signup" element={<Signup />} />
                 <Route path="forgot-password" element={<ForgotPassword />} />
                 <Route path="reset-password" element={<ResetPassword />} />
+
+                {/* Protected customer account */}
                 <Route
                   path="account"
                   element={
@@ -63,6 +133,16 @@ const App: React.FC = () => (
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="account/addresses"
+                  element={
+                    <ProtectedRoute>
+                      <Addresses />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Platform & informational pages */}
                 <Route path="customers" element={<Customers />} />
                 <Route path="riders" element={<Riders />} />
                 <Route path="real-estate" element={<RealEstate />} />

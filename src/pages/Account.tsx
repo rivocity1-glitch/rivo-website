@@ -233,6 +233,24 @@ const Account: React.FC = () => {
                   </span>
                 </Link>
                 <Link
+                  to="/account/addresses"
+                  className="flex items-center justify-between rounded-xl border border-[#E6E6E1] bg-[#FAF9F7] px-4 py-3 text-sm font-semibold text-[#0D0D0D] transition-colors hover:border-[#2ECC71]"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <MapPin className="h-4 w-4 text-[#16864A]" aria-hidden="true" />
+                    Saved addresses
+                  </span>
+                </Link>
+                <Link
+                  to="/shop"
+                  className="flex items-center justify-between rounded-xl border border-[#E6E6E1] bg-[#FAF9F7] px-4 py-3 text-sm font-semibold text-[#0D0D0D] transition-colors hover:border-[#2ECC71]"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Compass className="h-4 w-4 text-[#16864A]" aria-hidden="true" />
+                    Shop local
+                  </span>
+                </Link>
+                <Link
                   to="/explore"
                   className="flex items-center justify-between rounded-xl border border-[#E6E6E1] bg-[#FAF9F7] px-4 py-3 text-sm font-semibold text-[#0D0D0D] transition-colors hover:border-[#2ECC71]"
                 >

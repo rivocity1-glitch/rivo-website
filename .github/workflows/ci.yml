@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/platform-readiness-2026-12
+      - feature/web-marketplace
   pull_request:
     branches:
       - main

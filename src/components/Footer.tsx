@@ -11,6 +11,10 @@ export const Footer: React.FC = () => {
   const platformLinks = [
     [t('nav.home', 'Home'), '/'],
     [t('nav.exploreCity', 'Explore your city'), '/explore'],
+    ['Marketplace', '/marketplace'],
+    ['Shop', '/shop'],
+    ['Stores', '/stores'],
+    ['Cart', '/cart'],
     [t('nav.customers', 'Customers'), '/customers'],
     [t('nav.vendors', 'Vendors'), '/vendors'],
     [t('nav.riders', 'Riders'), '/riders'],

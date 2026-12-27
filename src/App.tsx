@@ -13,6 +13,8 @@ const Home = React.lazy(() => import('./pages/Home'));
 const Explore = React.lazy(() => import('./pages/Explore'));
 const Login = React.lazy(() => import('./pages/Login'));
 const Signup = React.lazy(() => import('./pages/Signup'));
+const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = React.lazy(() => import('./pages/ResetPassword'));
 const Account = React.lazy(() => import('./pages/Account'));
 const Orders = React.lazy(() => import('./pages/Orders'));
 const About = React.lazy(() => import('./pages/About'));
@@ -43,6 +45,8 @@ const App: React.FC = () => (
                 <Route path="explore" element={<Explore />} />
                 <Route path="login" element={<Login />} />
                 <Route path="signup" element={<Signup />} />
+                <Route path="forgot-password" element={<ForgotPassword />} />
+                <Route path="reset-password" element={<ResetPassword />} />
                 <Route
                   path="account"
                   element={

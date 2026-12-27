@@ -79,8 +79,8 @@ const HELP_ENTRIES: HelpEntry[] = [
   },
   {
     topic: 'account',
-    q: 'I forgot my password. How do I sign in?',
-    a: 'Password reset links are not yet configured for web self-service. Choose the "Email OTP" tab on the Sign In page to access your account with a 6-digit code sent to your email.',
+    q: 'I forgot my password. How do I reset it?',
+    a: 'Select "Forgot password?" on the Sign In page, enter your registered email address, and open the secure reset link sent to your email. You can also sign in immediately using the "Email OTP" tab.',
     keywords: 'forgot password reset otp login email',
   },
   {

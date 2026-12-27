@@ -22,7 +22,6 @@ const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotNotice, setShowForgotNotice] = useState(false);
 
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -176,7 +175,6 @@ const Login: React.FC = () => {
     if (busy) return;
     setMethod(next);
     setError('');
-    setShowForgotNotice(false);
     setOtpSent(false);
     setOtpCode('');
     setResendTimer(60);
@@ -289,13 +287,12 @@ const Login: React.FC = () => {
                         <label htmlFor="login-password" className="text-xs font-bold text-[#0D0D0D]">
                           {t('auth.login.password', 'Password')}
                         </label>
-                        <button
-                          type="button"
-                          onClick={() => setShowForgotNotice((v) => !v)}
+                        <Link
+                          to="/forgot-password"
                           className="text-xs font-semibold text-[#16864A] hover:underline"
                         >
                           {t('auth.login.forgot', 'Forgot password?')}
-                        </button>
+                        </Link>
                       </div>
                       <div className="relative">
                         <input
@@ -322,24 +319,6 @@ const Login: React.FC = () => {
                         </button>
                       </div>
                     </div>
-
-                    {showForgotNotice && (
-                      <div className="rounded-xl border border-[#E6E6E1] bg-[#FAF9F7] p-3.5 text-xs leading-5 text-[#5C5C66]">
-                        <p>
-                          {t(
-                            'auth.login.forgotNotice',
-                            'Password reset links are not yet configured for web self-service. Use the Email OTP tab to sign in instantly with your registered email address.',
-                          )}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => switchMethod('otp')}
-                          className="mt-2 font-bold text-[#16864A] hover:underline"
-                        >
-                          {t('auth.login.switchToOtp', 'Sign in with Email OTP instead')} →
-                        </button>
-                      </div>
-                    )}
 
                     <Button type="submit" variant="primary" size="lg" disabled={busy} className="w-full">
                       {busy

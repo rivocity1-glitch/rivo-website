@@ -53,6 +53,43 @@ export function OrderDetailPage(){
  useEffect(()=>{if(!id)return;supabaseWeb.get<Record<string,unknown>[]>('orders','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1',true).then(rows=>setOrder(rows[0]||null)).catch(e=>setError(e instanceof Error?e.message:'Order unavailable.'));},[id]);
  return <div className="container-custom py-9"><Link to="/orders" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-neutral-500"><ArrowLeft size={16}/> Orders</Link>{error?<Empty title="Order unavailable" body={error}/>:!order?<p className="py-16 text-center text-sm text-neutral-500">Loading order…</p>:<><Intro title={String(order.order_number)} description={'Status: '+String(order.order_status)+' · Payment: '+String(order.payment_status)}/><div className="rounded-2xl border p-5"><p className="text-sm text-neutral-500">Total payable</p><p className="mt-1 text-3xl font-extrabold">{money(Number(order.total_amount))}</p><p className="mt-5 text-sm">Tracking details are shown only where the existing order permissions expose them.</p></div></>}</div>;
 }
+export function AddressesPage(){
+ const {user,ready}=useAuth();
+ const [customerId,setCustomerId]=useState('');
+ const [addresses,setAddresses]=useState<Record<string,unknown>[]>([]);
+ const [editing,setEditing]=useState<string|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [form,setForm]=useState({address_line1:'',address_line2:'',landmark:'',city:'Baramati',state:'Maharashtra',pin_code:'',latitude:'',longitude:'',address_type:'home',is_default:false});
+ const load=async()=>{
+  if(!user)return;
+  const customers=await supabaseWeb.get<{id:string}[]>('customers','select=id&auth_user_id=eq.'+user.id+'&limit=1',true);
+  if(!customers[0])throw new Error('Customer profile not found. Complete customer account setup in the RivoCity app first.');
+  setCustomerId(customers[0].id);
+  const rows=await supabaseWeb.get<Record<string,unknown>[]>('customer_addresses','select=*&customer_id=eq.'+customers[0].id+'&order=is_default.desc,created_at.desc',true);
+  setAddresses(rows);
+ };
+ useEffect(()=>{if(!ready)return;if(!user)return;load().catch(e=>setError(e instanceof Error?e.message:'Unable to load addresses.'));},[ready,user]);
+ function reset(){setEditing(null);setForm({address_line1:'',address_line2:'',landmark:'',city:'Baramati',state:'Maharashtra',pin_code:'',latitude:'',longitude:'',address_type:'home',is_default:false});}
+ function edit(row:Record<string,unknown>){setEditing(String(row.id));setForm({address_line1:String(row.address_line1||''),address_line2:String(row.address_line2||''),landmark:String(row.landmark||''),city:String(row.city||''),state:String(row.state||''),pin_code:String(row.pin_code||''),latitude:row.latitude==null?'':String(row.latitude),longitude:row.longitude==null?'':String(row.longitude),address_type:String(row.address_type||'home'),is_default:row.is_default===true});}
+ async function save(e:FormEvent){e.preventDefault();if(!customerId)return;setBusy(true);setError('');try{
+  if(form.is_default)await supabaseWeb.patch('customer_addresses','customer_id=eq.'+customerId,{is_default:false});
+  const payload={customer_id:customerId,address_line1:form.address_line1.trim(),address_line2:form.address_line2.trim()||null,landmark:form.landmark.trim()||null,city:form.city.trim(),state:form.state.trim(),pin_code:form.pin_code.trim(),latitude:form.latitude===''?null:Number(form.latitude),longitude:form.longitude===''?null:Number(form.longitude),address_type:form.address_type,is_default:form.is_default};
+  if(editing)await supabaseWeb.patch('customer_addresses','id=eq.'+editing+'&customer_id=eq.'+customerId,payload);
+  else await supabaseWeb.insert('customer_addresses',payload,true);
+  await load();reset();
+ }catch(e){setError(e instanceof Error?e.message:'Could not save address.');}finally{setBusy(false);}}
+ async function remove(id:string){if(!window.confirm('Delete this saved address?'))return;setBusy(true);setError('');try{await supabaseWeb.delete('customer_addresses','id=eq.'+id+'&customer_id=eq.'+customerId);await load();}catch(e){setError(e instanceof Error?e.message:'Could not delete address.');}finally{setBusy(false);}}
+ if(!ready)return <div className="container-custom py-20 text-center">Loading account…</div>;
+ if(!user)return <div className="container-custom py-16"><Empty title="Sign in to manage addresses" body="Use your existing RivoCity customer account."/><Link to="/login" className="mt-5 inline-block font-bold text-emerald-700">Sign in</Link></div>;
+ const field=(key:keyof typeof form,label:string,required=false)=><label className="block text-xs font-bold text-neutral-600">{label}<input required={required} value={form[key]} onChange={e=>setForm(current=>({...current,[key]:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-sm font-normal text-neutral-900"/></label>;
+ return <div className="container-custom py-9"><Intro title="Saved addresses" description="Manage delivery addresses linked to your RivoCity customer profile."/>
+  {error&&<p className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{error}</p>}
+  <div className="grid gap-8 lg:grid-cols-[1fr_380px]"><section className="space-y-3">{addresses.length?addresses.map(row=><article key={String(row.id)} className="rounded-2xl border border-neutral-200 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-bold">{String(row.address_type||'Address').toUpperCase()} {row.is_default===true&&<span className="ml-2 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">DEFAULT</span>}</p><p className="mt-2 text-sm leading-6 text-neutral-600">{String(row.address_line1)}{row.address_line2?', '+String(row.address_line2):''}<br/>{String(row.city)}, {String(row.state)} {String(row.pin_code)}</p>{row.latitude!=null&&row.longitude!=null&&<p className="mt-1 text-xs text-neutral-400">Coordinates saved</p>}</div><div className="flex gap-2"><button onClick={()=>edit(row)} className="text-xs font-bold text-emerald-700">Edit</button><button onClick={()=>void remove(String(row.id))} disabled={busy} className="text-xs font-bold text-red-600">Delete</button></div></div></article>):<Empty title="No saved addresses" body="Add a delivery address to use during checkout."/ >}</section>
+  <form onSubmit={save} className="h-fit rounded-2xl border border-neutral-200 p-5"><h2 className="font-extrabold">{editing?'Edit address':'Add address'}</h2><div className="mt-4 space-y-3">{field('address_line1','Address line 1',true)}{field('address_line2','Address line 2')}{field('landmark','Landmark')}{field('city','City',true)}{field('state','State',true)}{field('pin_code','PIN code',true)}<div className="grid grid-cols-2 gap-3">{field('latitude','Latitude')}{field('longitude','Longitude')}</div><label className="block text-xs font-bold text-neutral-600">Address type<select value={form.address_type} onChange={e=>setForm(v=>({...v,address_type:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-sm font-normal"><option value="home">Home</option><option value="work">Work</option><option value="other">Other</option></select></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.is_default} onChange={e=>setForm(v=>({...v,is_default:e.target.checked}))}/> Set as default address</label></div><button disabled={busy} className="mt-5 w-full rounded-xl bg-[#2ECC71] p-3 text-sm font-extrabold text-neutral-950 disabled:opacity-50">{busy?'Saving…':editing?'Save changes':'Add address'}</button>{editing&&<button type="button" onClick={reset} className="mt-3 w-full text-sm font-bold text-neutral-500">Cancel editing</button>}</form></div>
+ </div>;
+}
+
 export function AccountPage(){
  const {user,setUser,ready}=useAuth();const navigate=useNavigate();const [busy,setBusy]=useState(false);
  async function logout(){setBusy(true);await supabaseWeb.signOut();setUser(null);setBusy(false);navigate('/');}

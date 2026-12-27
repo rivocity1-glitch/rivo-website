@@ -40,15 +40,11 @@ async function freshSession(): Promise<AuthSession | null> {
 async function request<T>(path: string, init: RequestInit = {}, authenticated = false): Promise<T> {
   if (!configured()) throw new Error('Marketplace connection is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the website environment.');
   const session = authenticated ? await freshSession() : readSession();
-  const response = await fetch(SUPABASE_URL + path, {
-    ...init,
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: 'Bearer ' + (session?.access_token || SUPABASE_ANON_KEY),
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
-  });
+  const headers = new Headers(init.headers);
+  headers.set('apikey', SUPABASE_ANON_KEY);
+  headers.set('Authorization', 'Bearer ' + (session?.access_token || SUPABASE_ANON_KEY));
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const response = await fetch(SUPABASE_URL + path, { ...init, headers });
   const body = await response.text();
   let data: unknown = null;
   try { data = body ? JSON.parse(body) : null; } catch { data = body; }

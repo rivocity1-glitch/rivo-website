@@ -32,6 +32,7 @@ const Checkout = React.lazy(() => import('./marketplace').then(module => ({ defa
 const Orders = React.lazy(() => import('./marketplace').then(module => ({ default: module.OrdersPage })));
 const OrderDetail = React.lazy(() => import('./marketplace').then(module => ({ default: module.OrderDetailPage })));
 const Account = React.lazy(() => import('./marketplace').then(module => ({ default: module.AccountPage })));
+const Addresses = React.lazy(() => import('./marketplace').then(module => ({ default: module.AddressesPage })));
 
 const App: React.FC = () => (
   <LanguageProvider>
@@ -53,6 +54,7 @@ const App: React.FC = () => (
               <Route path="orders" element={<Orders />} />
               <Route path="orders/:id" element={<OrderDetail />} />
               <Route path="account" element={<Account />} />
+              <Route path="account/addresses" element={<Addresses />} />
               <Route path="customers" element={<Customers />} />
               <Route path="riders" element={<Riders />} />
               <Route path="real-estate" element={<RealEstate />} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X, Languages, ShoppingCart, UserRound, Store, Search } from 'lucide-react';
+import { Menu, X, Languages, ShoppingCart, UserRound } from 'lucide-react';
 import { useLanguage, type Language } from '../i18n/LanguageContext';
 import { readCart } from '../marketplace/cart';
 

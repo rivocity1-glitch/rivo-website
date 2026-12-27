@@ -1,140 +1,412 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, type Transition, type Variants } from 'framer-motion';
-import SEO from '../components/SEO';
-import { Button } from '../components/Button';
-import { useLanguage } from '../i18n/LanguageContext';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
+  ArrowUpRight,
   Bike,
-  CheckCircle,
+  Briefcase,
+  CheckCircle2,
   Compass,
-  CreditCard,
-  HeartHandshake,
-  Headphones,
+  HeartPulse,
+  Home as HomeIcon,
   Layers,
-  Lock,
-  Navigation,
+  MapPin,
+  PackageCheck,
+  PawPrint,
+  BookOpen,
   Search,
-  ShieldCheck,
+  Shirt,
   ShoppingBag,
   Smartphone,
   Sparkles,
   Store,
-  Truck,
+  User,
   Users,
-  Zap,
-  Briefcase,
 } from 'lucide-react';
+import SEO from '../components/SEO';
+import { Button } from '../components/Button';
+import { CityEcosystemVisual } from '../components/CityEcosystemVisual';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 
-const smoothTransition: Transition = {
-  type: 'tween',
-  ease: [0.16, 1, 0.3, 1],
-  duration: 0.5,
-};
+type EcoSide = 'customer' | 'vendor' | 'rider';
 
-const cardHoverVariants: Variants = {
-  initial: { y: 0, scale: 1, borderColor: 'rgba(229,231,235,1)', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' },
-  hover: { y: -4, scale: 1.01, borderColor: 'rgba(46,204,113,0.36)', boxShadow: '0 18px 34px -18px rgba(46,204,113,0.16)' },
-};
-
-type LoopStep = 'placed' | 'packed' | 'collecting' | 'otp' | 'delivered';
+const easeOutExpo = [0.16, 1, 0.3, 1] as const;
 
 const Home: React.FC = () => {
   const { t } = useLanguage();
-  const [activeStep, setActiveStep] = useState<LoopStep>('placed');
-  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
+
+  const [activeSide, setActiveSide] = useState<EcoSide>('customer');
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const [stepPaused, setStepPaused] = useState<boolean>(false);
+
+  const journeySteps = [
+    {
+      num: '01',
+      icon: Search,
+      title: t('home.how.s1.title', 'Discover a local store'),
+      desc: t('home.how.s1.desc', 'Browse trusted businesses operating in your city.'),
+    },
+    {
+      num: '02',
+      icon: ShoppingBag,
+      title: t('home.how.s2.title', 'Select products'),
+      desc: t('home.how.s2.desc', 'Pick the exact items available from that store’s catalogue.'),
+    },
+    {
+      num: '03',
+      icon: CheckCircle2,
+      title: t('home.how.s3.title', 'Place an order'),
+      desc: t('home.how.s3.desc', 'Confirm your delivery address and place the order in minutes.'),
+    },
+    {
+      num: '04',
+      icon: Store,
+      title: t('home.how.s4.title', 'Store prepares it'),
+      desc: t('home.how.s4.desc', 'The local shop receives the order, verifies stock and packs it carefully.'),
+    },
+    {
+      num: '05',
+      icon: Bike,
+      title: t('home.how.s5.title', 'Rider picks it up'),
+      desc: t('home.how.s5.desc', 'A nearby delivery partner collects the packed order from the store.'),
+    },
+    {
+      num: '06',
+      icon: PackageCheck,
+      title: t('home.how.s6.title', 'Customer receives it'),
+      desc: t('home.how.s6.desc', 'Handed over safely at your door with OTP confirmation.'),
+    },
+  ];
 
   useEffect(() => {
-    const sequence: LoopStep[] = ['placed', 'packed', 'collecting', 'otp', 'delivered'];
-    let index = 0;
-    const interval = window.setInterval(() => {
-      index = (index + 1) % sequence.length;
-      setActiveStep(sequence[index]);
-    }, 3200);
-    return () => window.clearInterval(interval);
-  }, []);
+    if (prefersReducedMotion || stepPaused) return;
+    const id = window.setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % journeySteps.length);
+    }, 3600);
+    return () => window.clearInterval(id);
+  }, [prefersReducedMotion, stepPaused, journeySteps.length]);
 
-  const activeCard = {
-    placed: { title: t('home.order.placed', 'Order Placed'), description: t('home.order.placedDesc', 'Your order is received and secure.'), icon: ShoppingBag, color: 'bg-[#2ECC71]/10 text-brand-primary' },
-    packed: { title: t('home.order.packed', 'Marked Packed'), description: t('home.order.packedDesc', 'The local store carefully packs your order.'), icon: Store, color: 'bg-indigo-50 text-indigo-500' },
-    collecting: { title: t('home.order.collecting', 'Rider Collect'), description: t('home.order.collectingDesc', 'A delivery partner picks up your package.'), icon: Bike, color: 'bg-[#2ECC71]/10 text-brand-primary' },
-    otp: { title: t('home.order.otp', 'Secret OTP Shared'), description: t('home.order.otpDesc', 'A safe code is sent to your phone for security.'), icon: Lock, color: 'bg-amber-50 text-amber-500' },
-    delivered: { title: t('home.order.delivered', 'Order Delivered'), description: t('home.order.deliveredDesc', 'Delivered safely. Happy customer and happy store.'), icon: CheckCircle, color: 'bg-emerald-500 text-white' },
-  }[activeStep];
+  const ecosystemData: Record<
+    EcoSide,
+    {
+      label: string;
+      tagline: string;
+      desc: string;
+      points: string[];
+      cta: string;
+      to: string;
+      icon: React.ComponentType<{ className?: string }>;
+    }
+  > = {
+    customer: {
+      label: t('home.eco.customer.label', 'Customer'),
+      tagline: t('home.eco.customer.tagline', 'Discover & order close to home'),
+      desc: t('home.eco.customer.desc', 'Discover verified local businesses in your city, explore available products, place orders in minutes and track every delivery right to your door.'),
+      points: [
+        t('home.eco.customer.p1', 'Browse neighbourhood stores & categories'),
+        t('home.eco.customer.p2', 'Simple ordering with Cash on Delivery at launch'),
+        t('home.eco.customer.p3', 'Order tracking & OTP-verified handoff'),
+        t('home.eco.customer.p4', 'One account across app and website'),
+      ],
+      cta: t('home.eco.customer.cta', 'For customers'),
+      to: '/customers',
+      icon: Users,
+    },
+    vendor: {
+      label: t('home.eco.vendor.label', 'Vendor'),
+      tagline: t('home.eco.vendor.tagline', 'Run your digital storefront'),
+      desc: t('home.eco.vendor.desc', 'Manage your store profile, product catalogue, pricing, inventory, incoming orders, offers and settlements from one dedicated vendor portal.'),
+      points: [
+        t('home.eco.vendor.p1', 'Full control over products, prices & stock'),
+        t('home.eco.vendor.p2', 'Real-time order acceptance & packing workflow'),
+        t('home.eco.vendor.p3', 'Transparent Free (5%) or Basic (₹499/mo, 0%) plans'),
+        t('home.eco.vendor.p4', 'Track settlements & store analytics'),
+      ],
+      cta: t('home.eco.vendor.cta', 'For vendors'),
+      to: '/vendors',
+      icon: Store,
+    },
+    rider: {
+      label: t('home.eco.rider.label', 'Rider'),
+      tagline: t('home.eco.rider.tagline', 'Move the city locally'),
+      desc: t('home.eco.rider.desc', 'Receive local delivery assignments, pick up packed orders from nearby stores, complete OTP-confirmed deliveries and track earnings flexibly.'),
+      points: [
+        t('home.eco.rider.p1', 'Flexible shift-based availability'),
+        t('home.eco.rider.p2', 'Short local routes within the city'),
+        t('home.eco.rider.p3', 'Simple pickup & OTP delivery verification'),
+        t('home.eco.rider.p4', 'Transparent earnings tracking'),
+      ],
+      cta: t('home.eco.rider.cta', 'For riders'),
+      to: '/riders',
+      icon: Bike,
+    },
+  };
 
-  const ActiveIcon = activeCard.icon;
+  const currentSide = ecosystemData[activeSide];
+  const CurrentSideIcon = currentSide.icon;
+
+  const categories = [
+    {
+      icon: ShoppingBag,
+      title: t('home.cat.grocery', 'Grocery & Daily Essentials'),
+      desc: t('home.cat.groceryDesc', 'Staples, fresh produce, dairy, snacks and household necessities from neighbourhood stores.'),
+      status: 'active' as const,
+      to: '/explore',
+    },
+    {
+      icon: Sparkles,
+      title: t('home.cat.beauty', 'Beauty & Personal Care'),
+      desc: t('home.cat.beautyDesc', 'Skincare, grooming, cosmetics and everyday personal care.'),
+      status: 'active' as const,
+      to: '/explore',
+    },
+    {
+      icon: BookOpen,
+      title: t('home.cat.stationery', 'Stationery & Office'),
+      desc: t('home.cat.stationeryDesc', 'Books, notebooks, school supplies and workspace essentials.'),
+      status: 'active' as const,
+      to: '/explore',
+    },
+    {
+      icon: HomeIcon,
+      title: t('home.cat.home', 'Home & Lifestyle'),
+      desc: t('home.cat.homeDesc', 'Kitchen, cleaning, decor and useful everyday goods for the home.'),
+      status: 'active' as const,
+      to: '/explore',
+    },
+    {
+      icon: HeartPulse,
+      title: t('home.cat.pharmacy', 'Pharmacy & Healthcare'),
+      desc: t('home.cat.pharmacyDesc', 'Local pharmacies, wellness essentials and everyday healthcare.'),
+      status: 'future' as const,
+      to: '/vendors',
+    },
+    {
+      icon: Shirt,
+      title: t('home.cat.fashion', 'Fashion & Footwear'),
+      desc: t('home.cat.fashionDesc', 'Local clothing stores, boutiques, footwear, bags and accessories.'),
+      status: 'future' as const,
+      to: '/fashion',
+    },
+    {
+      icon: Smartphone,
+      title: t('home.cat.electronics', 'Electronics & Accessories'),
+      desc: t('home.cat.electronicsDesc', 'Mobile accessories, gadgets and electronics from city dealers.'),
+      status: 'future' as const,
+      to: '/vendors',
+    },
+    {
+      icon: PawPrint,
+      title: t('home.cat.pet', 'Pet Care'),
+      desc: t('home.cat.petDesc', 'Pet food, supplies and everyday essentials for local pet owners.'),
+      status: 'future' as const,
+      to: '/vendors',
+    },
+    {
+      icon: Briefcase,
+      title: t('home.cat.other', 'More Local Businesses & Services'),
+      desc: t('home.cat.otherDesc', 'Real estate, gifts, flowers, specialty shops and future city services.'),
+      status: 'future' as const,
+      to: '/real-estate',
+    },
+  ];
+
+  const valuePillars = [
+    {
+      num: '01',
+      title: t('home.why.customers.title', 'For Customers'),
+      desc: t('home.why.customers.desc', 'Discover what is already nearby, receive orders faster from local shelves and buy from stores you already know and trust.'),
+    },
+    {
+      num: '02',
+      title: t('home.why.vendors.title', 'For Local Shopkeepers'),
+      desc: t('home.why.vendors.desc', 'Gain digital visibility without losing ownership of your brand, inventory or customer relationships.'),
+    },
+    {
+      num: '03',
+      title: t('home.why.riders.title', 'For Delivery Partners'),
+      desc: t('home.why.riders.desc', 'Flexible, city-local delivery opportunities with straightforward routes and transparent earnings tracking.'),
+    },
+    {
+      num: '04',
+      title: t('home.why.city.title', 'For Cities & Communities'),
+      desc: t('home.why.city.desc', 'More commerce circulates inside the local economy — strengthening independent streets, jobs and neighbourhood resilience.'),
+    },
+  ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white text-brand-black selection:bg-brand-primary selection:text-brand-black">
+    <div className="min-h-screen overflow-x-clip bg-white text-[#0D0D0D]">
       <SEO
-        title="Rivo | One City. Infinite Possibilities."
-        description="Discover trusted local businesses, fast local delivery and everything your city has to offer with Rivo."
+        title={t('home.seo.title', 'RivoCity — One City. Infinite Possibilities.')}
+        description={t(
+          'home.seo.description',
+          'RivoCity is a hyperlocal city commerce platform connecting customers, local businesses and delivery partners. Starting in Baramati.',
+        )}
         canonical="/"
       />
 
-      <section className="relative py-10 sm:py-14 lg:py-20" aria-labelledby="hero-heading">
-        <div className="container-custom">
+      {/* ================= A. HERO SECTION ================= */}
+      <section className="relative overflow-hidden border-b border-[#E6E6E1] pb-16 pt-10 md:pb-24 md:pt-14 lg:pb-28 lg:pt-16">
+        <div className="rivo-dot-bg pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#2ECC71]/[0.06] blur-3xl"
+          aria-hidden="true"
+        />
+
+        <div className="container-custom relative z-10">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-7">
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={smoothTransition} className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#2ECC71]/20 bg-[#2ECC71]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-brand-primary">
-                <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-primary opacity-50" /><span className="relative inline-flex h-2 w-2 rounded-full bg-brand-primary" /></span>
-                {t('home.hero.eyebrow', 'Launching in Baramati')}
-              </motion.div>
-
-              <motion.h1 id="hero-heading" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...smoothTransition, delay: 0.05 }} className="max-w-4xl text-balance text-5xl font-extrabold leading-[1.04] tracking-[-0.045em] sm:text-6xl xl:text-7xl">
-                {t('home.hero.title', 'One City. Infinite Possibilities.')}
-              </motion.h1>
-
-              <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ ...smoothTransition, delay: 0.1 }} className="mt-6 max-w-2xl text-base leading-7 text-brand-gray-muted sm:text-lg">
-                {t('home.hero.body', 'Shop from trusted local stores across your city. From groceries and medicines to electronics, stationery and everyday essentials, everything you need is a few taps away.')}
+              <motion.p
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: easeOutExpo }}
+                className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]"
+              >
+                <span className="h-2 w-2 rounded-full bg-[#2ECC71]" aria-hidden="true" />
+                {t('home.hero.eyebrow', 'Hyperlocal city commerce · Starting in Baramati')}
               </motion.p>
 
-              <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ ...smoothTransition, delay: 0.16 }} className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button onClick={() => document.getElementById('explore-rivocity')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-8 py-4 text-base font-semibold">
-                  {t('home.hero.primary', 'Explore Rivo')} <ArrowRight className="h-5 w-5" />
+              <motion.h1
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.05, ease: easeOutExpo }}
+                className="mt-6 text-balance text-[2.85rem] font-extrabold uppercase leading-[0.99] tracking-[-0.045em] text-[#0D0D0D] sm:text-6xl xl:text-[4.5rem]"
+              >
+                {t('home.hero.titleLine1', 'One City.')}
+                <br />
+                <span className="text-[#16864A]">
+                  {t('home.hero.titleLine2', 'Infinite Possibilities.')}
+                </span>
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.12, ease: easeOutExpo }}
+                className="mt-7 max-w-xl text-base leading-8 text-[#5C5C66] sm:text-lg"
+              >
+                {t(
+                  'home.hero.body',
+                  'RivoCity connects a city’s customers, local businesses and delivery partners through one unified commerce platform — making neighbourhood supply visible, accessible and delivered close to home.',
+                )}
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.18, ease: easeOutExpo }}
+                className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
+              >
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={() =>
+                    document
+                      .getElementById('what-is-rivocity')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                >
+                  {t('home.hero.primary', 'Explore RivoCity')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button onClick={() => navigate('/vendors')} variant="outline" className="px-8 py-4 text-base font-semibold">
-                  {t('home.hero.partner', 'Become a Partner')}
-                </Button>
+                <Link to="/vendors" className="w-full sm:w-auto">
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto">
+                    {t('home.hero.secondary', 'Partner with RivoCity')}
+                  </Button>
+                </Link>
               </motion.div>
+
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#5C5C66]">
+                <Link
+                  to="/explore"
+                  className="inline-flex items-center gap-1.5 text-[#0D0D0D] underline decoration-[#2ECC71] decoration-2 underline-offset-4 transition-colors hover:text-[#16864A]"
+                >
+                  <Compass className="h-3.5 w-3.5 text-[#2ECC71]" aria-hidden="true" />
+                  {t('home.hero.exploreLink', 'Explore your city')}
+                </Link>
+                <Link
+                  to={isAuthenticated ? '/account' : '/login'}
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-[#0D0D0D]"
+                >
+                  <User className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isAuthenticated
+                    ? t('common.myAccount', 'My account')
+                    : t('common.signIn', 'Sign in')}
+                </Link>
+              </div>
             </div>
 
             <div className="lg:col-span-5">
-              <motion.div initial={{ opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...smoothTransition, duration: 0.55, delay: 0.08 }} className="relative mx-auto aspect-[4/5] w-full max-w-[410px] overflow-hidden rounded-[38px] border border-neutral-200 bg-[#FAF9FA] p-5 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.22)]">
-                <div className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#E5E7EB_1px,transparent_1px)] [background-size:20px_20px]" />
-                <div className="relative flex h-full flex-col overflow-hidden rounded-[30px] border border-neutral-200 bg-white shadow-sm">
-                  <div className="absolute left-1/2 top-0 z-20 h-5 w-32 -translate-x-1/2 rounded-b-2xl bg-brand-black" />
-                  <div className="relative flex flex-1 flex-col justify-center overflow-hidden bg-white p-6 pt-10">
-                    <motion.div key={activeStep} initial={{ opacity: 0, y: 10, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={smoothTransition} className="relative z-10 mx-auto w-full max-w-[240px] rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-lg">
-                      <div className={`mx-auto flex h-10 w-10 items-center justify-center rounded-full ${activeCard.color}`}><ActiveIcon className="h-5 w-5" /></div>
-                      <h3 className="mt-3 text-sm font-black">{activeCard.title}</h3>
-                      <p className="mt-1 text-[11px] leading-relaxed text-brand-gray-muted">{activeCard.description}</p>
-                    </motion.div>
-                    <div className="mt-8 flex justify-center gap-1.5">
-                      {(Object.keys(activeCard ? { placed: 1, packed: 1, collecting: 1, otp: 1, delivered: 1 } : {}) as LoopStep[]).map((step) => (
-                        <div key={step} className={`h-1 rounded-full transition-[width,background-color] duration-300 ${activeStep === step ? 'w-6 bg-brand-primary' : 'w-2 bg-neutral-200'}`} />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute -right-2 -top-2 flex h-10 w-10 items-center justify-center rounded-full border border-brand-primary/20 bg-brand-primary/10 text-brand-primary"><Sparkles className="h-4 w-4" /></div>
-              </motion.div>
+              <CityEcosystemVisual />
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="mt-16 border-t border-neutral-200/80 pt-10 lg:mt-24">
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* ================= B. WHAT IS RIVOCITY? ================= */}
+      <section
+        id="what-is-rivocity"
+        className="scroll-mt-24 border-b border-[#E6E6E1] bg-white py-20 md:py-28"
+        aria-labelledby="what-heading"
+      >
+        <div className="container-custom">
+          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+                {t('home.what.eyebrow', 'What is RivoCity?')}
+              </p>
+              <h2
+                id="what-heading"
+                className="mt-4 text-balance text-3xl font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-4xl lg:text-[2.75rem]"
+              >
+                {t(
+                  'home.what.title',
+                  'Not just another delivery app. The digital layer for your city’s commerce.',
+                )}
+              </h2>
+              <p className="mt-6 text-base leading-8 text-[#5C5C66]">
+                {t(
+                  'home.what.body',
+                  'Most platforms treat a city like a warehouse and replace neighbourhood shops. RivoCity is built the other way around: it gives local businesses digital reach, gives customers a single trusted place to discover nearby supply, and creates local delivery opportunities for riders.',
+                )}
+              </p>
+            </div>
+
+            <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:col-span-7">
               {[
-                { icon: Compass, label: t('home.stats.city', 'First Launch City'), value: 'Baramati' },
-                { icon: Layers, label: t('home.stats.categoriesLabel', 'Vendor Categories'), value: t('home.stats.categories', 'Growing Every Day') },
-                { icon: Zap, label: t('home.stats.deliveryLabel', 'Local Delivery'), value: t('home.stats.delivery', 'Fast & Reliable') },
-                { icon: ShieldCheck, label: t('home.stats.paymentsLabel', 'Payments'), value: t('home.stats.payments', 'Cash on Delivery') },
-              ].map((item) => (
-                <motion.div key={item.label} variants={cardHoverVariants} initial="initial" whileHover="hover" transition={smoothTransition} className="interactive-lift rounded-2xl border border-neutral-200 bg-white p-6">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2ECC71]/10 text-brand-primary"><item.icon className="h-6 w-6 stroke-[1.8]" /></div>
-                  <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-brand-gray-muted">{item.label}</p>
-                  <p className="mt-1 text-xl font-extrabold">{item.value}</p>
+                {
+                  label: t('home.what.q1.label', 'What it does'),
+                  body: t('home.what.q1.body', 'Brings local stores, products, orders and deliveries together into one coordinated city network.'),
+                },
+                {
+                  label: t('home.what.q2.label', 'Who it serves'),
+                  body: t('home.what.q2.body', 'Everyday customers, independent local shopkeepers and city-based delivery partners.'),
+                },
+                {
+                  label: t('home.what.q3.label', 'Why it exists'),
+                  body: t('home.what.q3.body', 'So great neighbourhood stores don’t stay invisible online — and residents don’t wait days for things already in town.'),
+                },
+                {
+                  label: t('home.what.q4.label', 'How it differs'),
+                  body: t('home.what.q4.body', 'Built around existing local businesses across multiple categories, not a single dark-store or food-only catalogue.'),
+                },
+              ].map((item, idx) => (
+                <motion.div
+                  key={item.label}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: idx * 0.05, ease: easeOutExpo }}
+                  className="border-t border-[#0D0D0D]/15 pt-5"
+                >
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#16864A]">
+                    0{idx + 1} · {item.label}
+                  </p>
+                  <p className="mt-3 text-[15px] leading-7 text-[#0D0D0D]/85">{item.body}</p>
                 </motion.div>
               ))}
             </div>
@@ -142,122 +414,547 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      <section className="border-t border-neutral-100 bg-[#FAF9FA] py-20 md:py-28" aria-labelledby="how-it-works-heading">
+      {/* ================= C. THE CONNECTED ECOSYSTEM ================= */}
+      <section
+        className="border-b border-[#E6E6E1] bg-[#FAF9F7] py-20 md:py-28"
+        aria-labelledby="ecosystem-heading"
+      >
         <div className="container-custom">
-          <div className="mb-16 max-w-3xl">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-primary">{t('home.steps.label', 'Simple Steps')}</span>
-            <h2 id="how-it-works-heading" className="mt-3 text-3xl font-extrabold tracking-tight sm:text-5xl">{t('home.steps.title', 'Shopping locally has never been easier.')}</h2>
-            <p className="mt-4 text-base leading-7 text-brand-gray-muted sm:text-lg">{t('home.steps.body', 'We bring neighborhood stores straight to you with quick and reliable handoffs.')}</p>
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+              {t('home.eco.eyebrow', 'The Connected Ecosystem')}
+            </p>
+            <h2
+              id="ecosystem-heading"
+              className="mt-3 text-3xl font-extrabold tracking-[-0.035em] sm:text-5xl"
+            >
+              {t('home.eco.title', 'Three sides. One city loop.')}
+            </h2>
+            <p className="mt-4 text-base leading-7 text-[#5C5C66]">
+              {t(
+                'home.eco.body',
+                'Customers, vendors and riders are not separate silos on RivoCity. Every order connects all three in real time on a single shared platform.',
+              )}
+            </p>
           </div>
-          <div className="relative">
-            <div className="absolute left-8 right-8 top-6 hidden h-px bg-neutral-200 lg:block" />
-            <div className="relative z-10 grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-              {[
-                { step: '01', title: t('home.step.discover', 'Discover nearby stores'), desc: t('home.step.discoverDesc', 'Browse trusted local businesses in your city.'), icon: Search },
-                { step: '02', title: t('home.step.order', 'Place your order'), desc: t('home.step.orderDesc', 'Choose what you need and checkout in minutes.'), icon: Smartphone },
-                { step: '03', title: t('home.step.prepare', 'Store prepares your order'), desc: t('home.step.prepareDesc', 'Your local store carefully packs everything.'), icon: CheckCircle },
-                { step: '04', title: t('home.step.deliver', 'Delivered to your door'), desc: t('home.step.deliverDesc', 'Track your order in real time until it arrives.'), icon: Truck },
-              ].map((item) => (
-                <div key={item.step} className="flex flex-col gap-4">
-                  <div className="flex items-center gap-4"><div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-brand-primary bg-white text-sm font-extrabold shadow-sm">{item.step}</div><span className="rounded-full bg-[#2ECC71]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-brand-primary">Step {item.step}</span></div>
-                  <div><h3 className="text-lg font-bold tracking-tight">{item.title}</h3><p className="mt-2 text-sm leading-relaxed text-brand-gray-muted">{item.desc}</p></div>
+
+          {/* Connected Side Selector Tabs */}
+          <div
+            role="tablist"
+            aria-label={t('home.eco.eyebrow', 'The Connected Ecosystem')}
+            className="mt-10 inline-flex flex-wrap items-center gap-2 rounded-full border border-[#E6E6E1] bg-white p-1.5"
+          >
+            {(['customer', 'vendor', 'rider'] as EcoSide[]).map((side) => {
+              const Icon = ecosystemData[side].icon;
+              const selected = activeSide === side;
+              return (
+                <button
+                  key={side}
+                  role="tab"
+                  type="button"
+                  aria-selected={selected}
+                  onClick={() => setActiveSide(side)}
+                  className={`relative inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${
+                    selected ? 'text-white' : 'text-[#5C5C66] hover:text-[#0D0D0D]'
+                  }`}
+                >
+                  {selected && (
+                    <motion.span
+                      layoutId="eco-pill"
+                      className="absolute inset-0 rounded-full bg-[#0D0D0D]"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <Icon
+                    className={`relative z-10 h-4 w-4 ${selected ? 'text-[#A8E63A]' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span className="relative z-10">{ecosystemData[side].label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Ecosystem Panel */}
+          <div className="mt-10 grid items-center gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeSide}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease: easeOutExpo }}
+                >
+                  <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2ECC71]/14 text-[#16864A]">
+                    <CurrentSideIcon className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#16864A]">
+                    {currentSide.tagline}
+                  </p>
+                  <h3 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0D0D0D] sm:text-4xl">
+                    {currentSide.label}
+                  </h3>
+                  <p className="mt-4 max-w-xl text-base leading-8 text-[#5C5C66]">
+                    {currentSide.desc}
+                  </p>
+
+                  <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+                    {currentSide.points.map((point) => (
+                      <li key={point} className="flex items-start gap-2.5 text-sm font-medium text-[#0D0D0D]">
+                        <CheckCircle2
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[#2ECC71]"
+                          aria-hidden="true"
+                        />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-8">
+                    <Link to={currentSide.to}>
+                      <Button variant="dark">
+                        {currentSide.cta}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </Link>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Visual Connection Loop Card */}
+            <div className="lg:col-span-5">
+              <div className="rounded-[2rem] border border-[#E6E6E1] bg-white p-7 sm:p-8">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5C5C66]">
+                  {t('home.eco.eyebrow', 'The Connected Ecosystem')}
+                </p>
+
+                <div className="relative mt-6 space-y-3">
+                  {(['customer', 'vendor', 'rider'] as EcoSide[]).map((side, i) => {
+                    const item = ecosystemData[side];
+                    const Icon = item.icon;
+                    const selected = activeSide === side;
+                    return (
+                      <button
+                        key={side}
+                        type="button"
+                        onClick={() => setActiveSide(side)}
+                        className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
+                          selected
+                            ? 'border-[#2ECC71] bg-[#2ECC71]/[0.07]'
+                            : 'border-[#E6E6E1] bg-[#FAF9F7] hover:border-[#0D0D0D]/25'
+                        }`}
+                      >
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                            selected ? 'bg-[#0D0D0D] text-[#A8E63A]' : 'bg-white text-[#5C5C66]'
+                          }`}
+                        >
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold text-[#0D0D0D]">
+                            0{i + 1} · {item.label}
+                          </span>
+                          <span className="block truncate text-xs text-[#5C5C66]">
+                            {item.tagline}
+                          </span>
+                        </span>
+                        <ArrowUpRight
+                          className={`h-4 w-4 shrink-0 ${selected ? 'text-[#16864A]' : 'text-[#5C5C66]/60'}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
-              ))}
+
+                <p className="mt-6 flex items-start gap-2.5 border-t border-[#F0F0EB] pt-5 text-xs leading-6 text-[#5C5C66]">
+                  <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#2ECC71]" aria-hidden="true" />
+                  <span>
+                    {t(
+                      'home.eco.sharedNote',
+                      'One shared backend powers orders, inventory, delivery status and customer identity across every touchpoint.',
+                    )}
+                  </span>
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="border-t border-neutral-100 bg-white py-20 md:py-28" aria-labelledby="why-choose-heading">
+      {/* ================= D. BEYOND GROCERY ================= */}
+      <section className="border-b border-[#E6E6E1] bg-white py-20 md:py-28" aria-labelledby="categories-heading">
         <div className="container-custom">
-          <div className="mb-14 max-w-3xl">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-primary">Our Commitment</span>
-            <h2 id="why-choose-heading" className="mt-3 text-3xl font-extrabold tracking-tight sm:text-5xl">Built for modern local commerce.</h2>
-            <p className="mt-4 text-base leading-7 text-brand-gray-muted sm:text-lg">A fast, dependable experience that keeps local commerce moving.</p>
-          </div>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {[
-              { icon: Store, title: 'Trusted Local Stores', desc: 'Every store is verified before joining Rivo.' },
-              { icon: Truck, title: 'Fast Delivery', desc: 'Quick deliveries from nearby businesses.' },
-              { icon: Navigation, title: 'Live Tracking', desc: 'Know where your order is during delivery.' },
-              { icon: CreditCard, title: 'Secure Payments', desc: 'Pay online or choose Cash on Delivery.' },
-              { icon: HeartHandshake, title: 'Support Local Businesses', desc: 'Every order helps businesses in your own city.' },
-              { icon: Headphones, title: 'Friendly Support', desc: 'Get help when you need it.' },
-            ].map((feature) => (
-              <motion.div key={feature.title} variants={cardHoverVariants} initial="initial" whileHover="hover" transition={smoothTransition} className="interactive-lift rounded-2xl border border-neutral-200 bg-white p-7">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-neutral-200 bg-[#FAF9FA] text-brand-primary"><feature.icon className="h-6 w-6 stroke-[1.8]" /></div>
-                <h3 className="mt-5 text-lg font-bold tracking-tight">{feature.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-brand-gray-muted">{feature.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="explore-rivocity" className="scroll-mt-24 border-t border-neutral-100 bg-white py-20 md:py-28" aria-labelledby="discover-more-heading">
-        <div className="container-custom">
-          <div className="mb-14 max-w-3xl">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-primary">Explore RivoCity</span>
-            <h2 id="discover-more-heading" className="mt-3 text-3xl font-extrabold tracking-tight sm:text-5xl">Everything your city has to offer.</h2>
-            <p className="mt-4 text-base leading-7 text-brand-gray-muted sm:text-lg">Explore the stores, services and opportunities available across your city — all in one place.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { icon: ShoppingBag, title: 'Grocery', desc: 'Daily essentials, fresh produce and neighbourhood stores.', path: '/vendors' },
-              { icon: HeartHandshake, title: 'Pharmacy', desc: 'Local pharmacies and everyday healthcare essentials.', comingSoon: true },
-              { icon: Smartphone, title: 'Electronics', desc: 'Gadgets, accessories and electronics from nearby shops.', comingSoon: true },
-              { icon: ShoppingBag, title: 'Fashion', desc: 'Clothing, footwear, bags and accessories from local stores.', comingSoon: true },
-              { icon: HeartHandshake, title: 'Pet Care', desc: 'Pet supplies and services from businesses in your city.', comingSoon: true },
-              { icon: Sparkles, title: 'Beauty', desc: 'Beauty, grooming and personal-care products and services.', path: '/vendors' },
-              { icon: Layers, title: 'Stationery', desc: 'Books, school supplies, office and art essentials.', path: '/vendors' },
-              { icon: Store, title: 'Home Essentials', desc: 'Useful products and everyday needs for your home.', path: '/vendors' },
-              { icon: Briefcase, title: 'Real Estate', desc: 'Homes, rentals, commercial spaces and plots in your city.', comingSoon: true },
-            ].map((item) => (
-              <motion.button
-                key={item.title}
-                type="button"
-                disabled={item.comingSoon}
-                onClick={() => { if (!item.comingSoon && item.path) navigate(item.path); }}
-                variants={cardHoverVariants}
-                initial="initial"
-                whileHover={item.comingSoon ? undefined : "hover"}
-                transition={smoothTransition}
-                className={`flex min-h-[190px] flex-col items-start rounded-2xl border bg-white p-6 text-left transition-colors ${
-                  item.comingSoon ? 'cursor-not-allowed border-neutral-200 opacity-75' : 'interactive-lift cursor-pointer border-neutral-200'
-                }`}
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+                {t('home.cat.eyebrow', 'Beyond Grocery')}
+              </p>
+              <h2
+                id="categories-heading"
+                className="mt-3 text-3xl font-extrabold tracking-[-0.035em] sm:text-5xl"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2ECC71]/10 text-brand-primary">
-                  <item.icon className="h-6 w-6 stroke-[1.8]" />
+                {t('home.cat.title', 'Built for an entire city’s commerce — not just one aisle.')}
+              </h2>
+              <p className="mt-4 text-base leading-7 text-[#5C5C66]">
+                {t(
+                  'home.cat.body',
+                  'RivoCity is designed as multi-category city infrastructure. We label clearly what is active during onboarding and what is planned as more local businesses join.',
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#5C5C66]">
+              <span className="inline-flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#2ECC71]" aria-hidden="true" />
+                {t('home.cat.legendActive', 'Live / active categories')}
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#D1D1CA]" aria-hidden="true" />
+                {t('home.cat.legendFuture', 'Expanding as partners join')}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-14 grid divide-y divide-[#E6E6E1] border-y border-[#E6E6E1] md:grid-cols-2 md:divide-y-0 lg:grid-cols-3">
+            {categories.map((cat, idx) => {
+              const Icon = cat.icon;
+              const isActive = cat.status === 'active';
+              return (
+                <Link
+                  key={cat.title}
+                  to={cat.to}
+                  className="group flex flex-col justify-between border-[#E6E6E1] p-7 transition-colors hover:bg-[#FAF9F7] md:border-b lg:border-r lg:[&:nth-child(3n)]:border-r-0 lg:[&:nth-last-child(-n+3)]:border-b-0"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+                          isActive
+                            ? 'bg-[#2ECC71]/12 text-[#16864A]'
+                            : 'bg-[#F4F4F1] text-[#5C5C66]'
+                        }`}
+                      >
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
+                          isActive ? 'text-[#16864A]' : 'text-[#5C5C66]'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            isActive ? 'bg-[#2ECC71]' : 'bg-[#C4C4BC]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        {isActive
+                          ? t('common.available', 'Active')
+                          : t('common.expanding', 'Future possibility')}
+                      </span>
+                    </div>
+                    <h3 className="mt-6 text-lg font-extrabold tracking-tight text-[#0D0D0D]">
+                      {cat.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-[#5C5C66]">{cat.desc}</p>
+                  </div>
+                  <div className="mt-6 flex items-center gap-1.5 text-xs font-bold text-[#0D0D0D] opacity-75 transition-opacity group-hover:opacity-100">
+                    <span>
+                      {String(idx + 1).padStart(2, '0')} · {t('common.learnMore', 'Learn more')}
+                    </span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <p className="text-xs text-[#5C5C66]">
+              {t('home.cat.availabilityNote', 'Availability varies by city and participating local businesses.')}
+            </p>
+            <Link
+              to="/explore"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0D0D0D] underline decoration-[#2ECC71] decoration-2 underline-offset-4 hover:text-[#16864A]"
+            >
+              {t('home.cat.exploreCta', 'Explore city categories')}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= E. HOW RIVOCITY WORKS (6 STEPS) ================= */}
+      <section
+        id="how-it-works"
+        className="scroll-mt-24 border-b border-[#E6E6E1] bg-[#FAF9F7] py-20 md:py-28"
+        aria-labelledby="how-heading"
+        onMouseEnter={() => setStepPaused(true)}
+        onMouseLeave={() => setStepPaused(false)}
+      >
+        <div className="container-custom">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+              {t('home.how.eyebrow', 'How RivoCity Works')}
+            </p>
+            <h2
+              id="how-heading"
+              className="mt-3 text-3xl font-extrabold tracking-[-0.035em] sm:text-5xl"
+            >
+              {t('home.how.title', 'From local shelf to your doorstep — clearly coordinated.')}
+            </h2>
+            <p className="mt-4 text-base leading-7 text-[#5C5C66]">
+              {t('home.how.body', 'Six calm, transparent steps connecting customer, store and rider.')}
+            </p>
+          </div>
+
+          <div className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            {journeySteps.map((step, index) => {
+              const Icon = step.icon;
+              const isActive = index === activeStep;
+              return (
+                <button
+                  key={step.num}
+                  type="button"
+                  onClick={() => {
+                    setActiveStep(index);
+                    setStepPaused(true);
+                  }}
+                  aria-pressed={isActive}
+                  className={`flex flex-col justify-between rounded-2xl border p-5 text-left transition-all ${
+                    isActive
+                      ? 'border-[#0D0D0D] bg-[#0D0D0D] text-white'
+                      : 'border-[#E6E6E1] bg-white text-[#0D0D0D] hover:border-[#2ECC71]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-xs font-extrabold tracking-widest ${
+                        isActive ? 'text-[#A8E63A]' : 'text-[#5C5C66]'
+                      }`}
+                    >
+                      {step.num}
+                    </span>
+                    <Icon
+                      className={`h-4 w-4 ${isActive ? 'text-[#2ECC71]' : 'text-[#5C5C66]'}`}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="mt-6">
+                    <h3 className="text-sm font-bold leading-snug">{step.title}</h3>
+                    <div
+                      className={`mt-4 h-[2px] w-full rounded-full ${
+                        isActive ? 'bg-[#2ECC71]' : 'bg-[#EAEAE5]'
+                      }`}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-[#E6E6E1] bg-white p-6 sm:p-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeStep}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex items-start gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2ECC71]/15 text-sm font-extrabold text-[#16864A]">
+                    {journeySteps[activeStep].num}
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-extrabold text-[#0D0D0D]">
+                      {journeySteps[activeStep].title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-[#5C5C66]">
+                      {journeySteps[activeStep].desc}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="mt-5 text-lg font-bold tracking-tight">{item.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-brand-gray-muted">{item.desc}</p>
-                <span className={`mt-auto pt-4 text-xs font-bold ${item.comingSoon ? 'text-neutral-500' : 'text-brand-primary'}`}>
-                  {item.comingSoon ? 'Coming Soon' : <>Explore <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></>}
+                <span className="shrink-0 rounded-full bg-[#FAF9F7] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#5C5C66]">
+                  {t('common.step', 'Step')} {journeySteps[activeStep].num} / 06
                 </span>
-              </motion.button>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= F. WHY LOCAL COMMERCE MATTERS (DARK BAND) ================= */}
+      <section className="relative overflow-hidden bg-[#0D0D0D] py-20 text-white md:py-28" aria-labelledby="why-heading">
+        <div className="rivo-grid-bg-dark pointer-events-none absolute inset-0 opacity-45" aria-hidden="true" />
+        <div className="container-custom relative z-10">
+          <div className="max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A8E63A]">
+              {t('home.why.eyebrow', 'Why Local Commerce Matters')}
+            </p>
+            <h2
+              id="why-heading"
+              className="mt-4 text-balance text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-5xl"
+            >
+              {t('home.why.title', 'When a city trades locally, everybody keeps more value.')}
+            </h2>
+          </div>
+
+          <div className="mt-14 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            {valuePillars.map((pillar) => (
+              <div key={pillar.num} className="border-t border-white/15 pt-6">
+                <span className="text-xs font-extrabold tracking-widest text-[#2ECC71]">
+                  {pillar.num}
+                </span>
+                <h3 className="mt-3 text-lg font-bold text-white">{pillar.title}</h3>
+                <p className="mt-3 text-sm leading-7 text-neutral-400">{pillar.desc}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="border-t border-neutral-100 bg-[#FAF9FA] py-20 md:py-28" aria-labelledby="everyone-heading">
+      {/* ================= G. CITY-FIRST VISION ================= */}
+      <section className="border-b border-[#E6E6E1] bg-white py-20 md:py-28" aria-labelledby="vision-heading">
         <div className="container-custom">
-          <div className="mb-14 max-w-3xl">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-brand-primary">Our Community</span>
-            <h2 id="everyone-heading" className="mt-3 text-3xl font-extrabold tracking-tight sm:text-5xl">Built for everyone.</h2>
-            <p className="mt-4 text-base leading-7 text-brand-gray-muted sm:text-lg">One city platform for customers, local businesses and delivery partners.</p>
+          <div className="grid items-start gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+                {t('home.vision.eyebrow', 'City-First Vision')}
+              </p>
+              <h2
+                id="vision-heading"
+                className="mt-3 text-3xl font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-5xl"
+              >
+                {t('home.vision.title', 'Starting deeply in one city before expanding to the next.')}
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-8 text-[#5C5C66]">
+                {t(
+                  'home.vision.body',
+                  'We chose to start in Baramati, Maharashtra — getting the local merchant relationships, delivery flow and platform reliability right for one real community before scaling outward.',
+                )}
+              </p>
+              <div className="mt-8">
+                <Link to="/cities">
+                  <Button variant="outline">
+                    {t('home.vision.cta', 'See city roadmap')}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            <div className="space-y-4 lg:col-span-6">
+              <div className="rounded-3xl border border-[#2ECC71]/40 bg-[#2ECC71]/[0.06] p-7">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#16864A]">
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                    {t('home.vision.activeLabel', 'Active launch city')}
+                  </span>
+                  <span className="rounded-full bg-[#2ECC71] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0D0D0D]">
+                    {t('common.live', 'Live')}
+                  </span>
+                </div>
+                <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-[#0D0D0D]">
+                  {t('common.baramati', 'Baramati')}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[#5C5C66]">
+                  {t(
+                    'home.vision.activeDesc',
+                    'Onboarding local stores, riders and early customers on the live RivoCity platform.',
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-3xl border border-[#E6E6E1] bg-[#FAF9F7] p-7">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#5C5C66]">
+                    {t('home.vision.nextLabel', 'Future roadmap')}
+                  </span>
+                  <span className="rounded-full border border-[#DCDCD6] bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5C5C66]">
+                    {t('common.roadmap', 'Roadmap')}
+                  </span>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {['Pune', 'Satara', 'Solapur', 'Kolhapur'].map((city) => (
+                    <span
+                      key={city}
+                      className="rounded-full border border-[#DCDCD6] bg-white px-4 py-1.5 text-sm font-semibold text-[#0D0D0D]"
+                    >
+                      {city}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-4 text-sm leading-6 text-[#5C5C66]">
+                  {t(
+                    'home.vision.nextDesc',
+                    'Cities like Pune, Satara, Solapur and Kolhapur are on our radar as we validate demand and partnerships.',
+                  )}
+                </p>
+              </div>
+            </div>
           </div>
-          <div className="grid gap-5 lg:grid-cols-3">
-            {[
-              { icon: Users, title: 'Customers', desc: 'Discover local stores, shop with confidence and get your essentials delivered.', cta: 'Explore Customer Experience', path: '/customers' },
-              { icon: Briefcase, title: 'Vendors', desc: 'Grow your business, reach more customers and manage everything from one place.', cta: 'Become a Partner', path: '/vendors' },
-              { icon: Bike, title: 'Riders', desc: 'Deliver locally, stay flexible and build reliable income opportunities.', cta: 'Learn About Rider Opportunities', path: '/riders' },
-            ].map((item) => (
-              <motion.div key={item.title} variants={cardHoverVariants} initial="initial" whileHover="hover" transition={smoothTransition} className="interactive-lift flex min-h-[360px] flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-8">
-                <div><div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2ECC71]/10 text-brand-primary"><item.icon className="h-6 w-6 stroke-[1.8]" /></div><h3 className="mt-6 text-xl font-bold tracking-tight">{item.title}</h3><p className="mt-3 text-sm leading-relaxed text-brand-gray-muted">{item.desc}</p></div>
-                <Button variant="outline" onClick={() => navigate(item.path)} className="mt-8 w-full py-3.5 font-semibold">{item.cta}<ArrowRight className="h-4 w-4" /></Button>
-              </motion.div>
-            ))}
+        </div>
+      </section>
+
+      {/* ================= H. FINAL CTA ================= */}
+      <section className="bg-white py-20 md:py-28" aria-labelledby="final-cta-heading">
+        <div className="container-custom">
+          <div className="relative overflow-hidden rounded-[2.25rem] bg-[#0D0D0D] px-7 py-16 text-white sm:px-14 md:py-20">
+            <div
+              className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#2ECC71]/25 blur-3xl"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#A8E63A]">
+                {t('home.cta.eyebrow', 'Ready when you are')}
+              </p>
+              <h2
+                id="final-cta-heading"
+                className="mt-4 text-balance text-3xl font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-5xl"
+              >
+                {t('home.cta.title', 'Step into your city’s commerce network.')}
+              </h2>
+              <p className="mt-5 text-base leading-7 text-neutral-300">
+                {t(
+                  'home.cta.body',
+                  'Explore local categories, sign in with your existing RivoCity customer account, or bring your business onto the platform.',
+                )}
+              </p>
+
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link to="/explore">
+                  <Button variant="primary" size="lg" className="w-full sm:w-auto">
+                    {t('home.cta.primary', 'Explore your city')}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </Link>
+                <Link to="/vendors">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full border-white/25 bg-white/5 text-white hover:border-white/50 hover:bg-white/10 sm:w-auto"
+                  >
+                    {t('home.cta.secondary', 'Partner with RivoCity')}
+                  </Button>
+                </Link>
+                <Link
+                  to={isAuthenticated ? '/account' : '/login'}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-3.5 text-sm font-semibold text-[#A8E63A] transition-colors hover:text-[#2ECC71]"
+                >
+                  {isAuthenticated
+                    ? t('common.myAccount', 'My account')
+                    : t('home.cta.account', 'Customer sign in')}
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>

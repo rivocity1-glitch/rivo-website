@@ -11,9 +11,9 @@ const MainLayout = () => {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white text-[#0D0D0D]">
       <Navbar />
-      <main className="flex-grow pt-20 page-shell">
+      <main id="main-content" className="page-shell flex-grow pt-[74px] outline-none" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />

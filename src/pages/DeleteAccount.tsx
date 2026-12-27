@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Clock3, Mail, Shield, UserRound } from 'lucide-react';
-
-const SUPPORT_EMAIL = 'support@rivocity.com';
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+import SEO from '../components/SEO';
+import { Button } from '../components/Button';
+import { useLanguage } from '../i18n/LanguageContext';
+import { SUPABASE_ANON_KEY, SUPABASE_URL, SUPPORT_EMAIL } from '../lib/supabase';
 
 type AccountType = 'auto' | 'customer' | 'rider' | 'vendor';
 type Stage = 'email' | 'otp' | 'submitted';
@@ -14,27 +13,54 @@ const validType = (value: string | null): value is AccountType =>
   value === 'auto' || value === 'customer' || value === 'rider' || value === 'vendor';
 
 const DeleteAccount: React.FC = () => {
-  const initialType = validType(new URLSearchParams(window.location.search).get('type')) ? new URLSearchParams(window.location.search).get('type') as AccountType : 'auto';
+  const { t } = useLanguage();
+  const initialParam =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('type') : null;
+  const initialType: AccountType = validType(initialParam) ? initialParam : 'auto';
+
   const [accountType, setAccountType] = useState<AccountType>(initialType);
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [stage, setStage] = useState<Stage>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [request, setRequest] = useState<{ id: string; account_type: string; target_completion_at: string; acknowledgement_email_sent: boolean } | null>(null);
+  const [request, setRequest] = useState<{
+    id: string;
+    account_type: string;
+    target_completion_at: string;
+    acknowledgement_email_sent: boolean;
+  } | null>(null);
 
   const policy = useMemo(() => {
-    if (accountType === 'auto') return { title: 'Timing depends on account type', detail: 'We will detect your account after email verification: customers are normally processed within 24 hours; riders and vendors within 1–2 days.' };
-    if (accountType === 'customer') return { title: 'Within 24 hours', detail: 'Customer account requests are normally completed within 24 hours.' };
-    if (accountType === 'rider') return { title: 'Within 1–2 days', detail: 'Rider requests may take 1–2 days while pending earnings, settlements and verification checks are reviewed.' };
-    return { title: 'Within 1–2 days', detail: 'Vendor requests may take 1–2 days while pending payments and settlements are reconciled.' };
+    if (accountType === 'auto')
+      return {
+        title: 'Timing depends on account type',
+        detail:
+          'We detect your account after email verification: customers are normally processed within 24 hours; riders and vendors within 1–2 days.',
+      };
+    if (accountType === 'customer')
+      return {
+        title: 'Within 24 hours',
+        detail: 'Customer account requests are normally completed within 24 hours.',
+      };
+    if (accountType === 'rider')
+      return {
+        title: 'Within 1–2 days',
+        detail:
+          'Rider requests may take 1–2 days while pending earnings, settlements and verification checks are reviewed.',
+      };
+    return {
+      title: 'Within 1–2 days',
+      detail:
+        'Vendor requests may take 1–2 days while pending payments and settlements are reconciled.',
+    };
   }, [accountType]);
 
   const requestOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-      setError('The account deletion service is temporarily unavailable. Please contact support@rivocity.com.');
+      setError(`The account deletion service is temporarily unavailable. Please contact ${SUPPORT_EMAIL}.`);
       return;
     }
     setBusy(true);
@@ -45,7 +71,14 @@ const DeleteAccount: React.FC = () => {
         body: JSON.stringify({ email: email.trim().toLowerCase(), create_user: false }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.msg || payload.message || payload.error_description || 'Could not send a verification code. Check the email linked to your RivoCity account.');
+      if (!response.ok) {
+        throw new Error(
+          payload.msg ||
+            payload.message ||
+            payload.error_description ||
+            'Could not send a verification code. Check the email linked to your RivoCity account.',
+        );
+      }
       setStage('otp');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send the verification code.');
@@ -58,7 +91,7 @@ const DeleteAccount: React.FC = () => {
     event.preventDefault();
     setError('');
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-      setError('The account deletion service is temporarily unavailable. Please contact support@rivocity.com.');
+      setError(`The account deletion service is temporarily unavailable. Please contact ${SUPPORT_EMAIL}.`);
       return;
     }
     if (!/^\d{6}$/.test(otp.trim())) {
@@ -74,7 +107,9 @@ const DeleteAccount: React.FC = () => {
       });
       const session = await verifyResponse.json().catch(() => ({}));
       if (!verifyResponse.ok || !session.access_token) {
-        throw new Error(session.msg || session.message || session.error_description || 'The verification code is invalid or expired.');
+        throw new Error(
+          session.msg || session.message || session.error_description || 'The verification code is invalid or expired.',
+        );
       }
       const response = await fetch(`${SUPABASE_URL}/functions/v1/request-account-deletion`, {
         method: 'POST',
@@ -86,8 +121,14 @@ const DeleteAccount: React.FC = () => {
         body: JSON.stringify({ account_type: accountType, source: 'website' }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.success) throw new Error(payload.error || 'Could not submit your deletion request.');
-      setRequest({ ...payload.request, acknowledgement_email_sent: !!payload.acknowledgement_email_sent });
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || 'Could not submit your deletion request.');
+      }
+      setRequest({
+        ...payload.request,
+        acknowledgement_email_sent: Boolean(payload.acknowledgement_email_sent),
+      });
+      setOtp('');
       setStage('submitted');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not submit your deletion request.');
@@ -105,95 +146,206 @@ const DeleteAccount: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-brand-black selection:bg-brand-primary selection:text-brand-black">
-      <section className="relative overflow-hidden border-b border-neutral-100 pt-16 pb-16 md:pt-24 md:pb-24">
-        <div className="absolute inset-x-0 top-0 -z-0 h-72 bg-gradient-to-b from-[#2ECC71]/10 via-[#2ECC71]/[0.03] to-transparent" />
-        <div className="container-custom relative z-10 mx-auto max-w-5xl px-5 text-center">
-          <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-[#2ECC71]/20 bg-[#2ECC71]/10 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-brand-primary">
-            Account & Privacy
-          </div>
-          <motion.h1 initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="text-4xl font-black tracking-tight sm:text-6xl">
-            Delete your RivoCity account
-          </motion.h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-brand-gray-muted sm:text-lg">
-            Submit a secure deletion request for your customer, rider or vendor account. We verify ownership using the email address registered to your account.
+    <div className="min-h-screen bg-white text-[#0D0D0D]">
+      <SEO
+        title={t('delete.seoTitle', 'Delete Account — RivoCity')}
+        description={t(
+          'delete.subtitle',
+          'Submit a verified deletion request for your customer, rider or vendor account using your registered email address.',
+        )}
+        canonical="/delete-account"
+      />
+
+      <section className="border-b border-[#E6E6E1] bg-[#FAF9F7] py-16 md:py-20">
+        <div className="container-custom max-w-5xl">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#16864A]">
+            {t('delete.eyebrow', 'Account & Privacy')}
+          </span>
+          <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl">
+            {t('delete.title', 'Delete your RivoCity account.')}
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-[#5C5C66]">
+            {t(
+              'delete.subtitle',
+              'Submit a verified deletion request for your customer, rider or vendor account using your registered email address.',
+            )}
           </p>
         </div>
       </section>
 
-      <section className="py-12 md:py-20">
-        <div className="container-custom mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 lg:grid-cols-12 lg:gap-14">
+      <section className="py-14 md:py-20">
+        <div className="container-custom grid max-w-5xl grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-neutral-200 bg-[#FAF9FA] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2ECC71]/10 text-brand-primary"><UserRound className="h-6 w-6" /></div>
+            <div className="rounded-3xl border border-[#E6E6E1] bg-[#FAF9F7] p-6 sm:p-8">
+              <div className="mb-7 flex items-start gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2ECC71]/15 text-[#16864A]">
+                  <UserRound className="h-5 w-5" aria-hidden="true" />
+                </span>
                 <div>
-                  <h2 className="text-2xl font-black tracking-tight">{stage === 'submitted' ? 'Request submitted' : 'Request account deletion'}</h2>
-                  <p className="mt-1 text-sm leading-relaxed text-brand-gray-muted">Your request is linked to your signed-in RivoCity account.</p>
+                  <h2 className="text-xl font-extrabold tracking-tight">
+                    {stage === 'submitted' ? 'Request submitted' : 'Request account deletion'}
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-[#5C5C66]">
+                    Ownership is verified using a one-time code sent to your account email.
+                  </p>
                 </div>
               </div>
 
               {stage === 'submitted' && request ? (
                 <div className="space-y-5">
-                  <div className="flex items-start gap-3 rounded-2xl border border-[#2ECC71]/20 bg-[#2ECC71]/10 p-5 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary" />
-                    <div><strong>We received your request.</strong><p className="mt-1">{request.acknowledgement_email_sent ? `An acknowledgement email has been sent to ${email}.` : `Your request is recorded. The acknowledgement email could not be sent; contact ${SUPPORT_EMAIL} if you need confirmation.`} We will send a separate email only after deletion is completed.</p></div>
+                  <div className="flex items-start gap-3 rounded-2xl border border-[#2ECC71]/30 bg-[#2ECC71]/10 p-5 text-sm">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16864A]" aria-hidden="true" />
+                    <div>
+                      <strong>We received your request.</strong>
+                      <p className="mt-1 text-xs leading-5 text-[#0D0D0D]/80">
+                        {request.acknowledgement_email_sent
+                          ? `An acknowledgement email has been sent to ${email}.`
+                          : `Your request is recorded. The acknowledgement email could not be sent; contact ${SUPPORT_EMAIL} if you need confirmation.`}{' '}
+                        We will send a separate email only after deletion is completed.
+                      </p>
+                    </div>
                   </div>
-                  <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm">
-                    <p><strong>Account type:</strong> {request.account_type}</p><p className="mt-2"><strong>Request reference:</strong> {request.id}</p>
-                    <p className="mt-2"><strong>Expected completion:</strong> {new Date(request.target_completion_at).toLocaleString()}</p>
+                  <div className="space-y-1.5 rounded-2xl border border-[#E6E6E1] bg-white p-4 text-xs">
+                    <p>
+                      <strong>Account type:</strong> {request.account_type}
+                    </p>
+                    <p>
+                      <strong>Request reference:</strong> {request.id}
+                    </p>
+                    <p>
+                      <strong>Expected completion:</strong>{' '}
+                      {new Date(request.target_completion_at).toLocaleString()}
+                    </p>
                   </div>
-                  <button type="button" onClick={() => { setStage('email'); setRequest(null); setOtp(''); }} className="text-sm font-bold text-brand-primary hover:underline">Submit another request</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStage('email');
+                      setRequest(null);
+                      setOtp('');
+                    }}
+                    className="text-xs font-bold text-[#16864A] hover:underline"
+                  >
+                    Submit another request
+                  </button>
                 </div>
               ) : stage === 'email' ? (
-                <form onSubmit={requestOtp} className="space-y-5">
+                <form onSubmit={requestOtp} className="space-y-4">
                   <div>
-                    <label htmlFor="accountType" className="mb-2 block text-sm font-bold">Account type</label>
-                    <select id="accountType" value={accountType} onChange={e => changeType(e.target.value as AccountType)} className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 text-sm outline-none focus:border-[#2ECC71]">
-                      <option value="auto">Detect automatically</option><option value="customer">Customer</option><option value="rider">Rider</option><option value="vendor">Vendor / Store</option>
+                    <label htmlFor="accountType" className="mb-1.5 block text-xs font-bold">
+                      Account type
+                    </label>
+                    <select
+                      id="accountType"
+                      value={accountType}
+                      onChange={(e) => changeType(e.target.value as AccountType)}
+                      className="w-full rounded-xl border border-[#DCDCD6] bg-white px-4 py-3 text-sm outline-none focus:border-[#2ECC71]"
+                    >
+                      <option value="auto">Detect automatically</option>
+                      <option value="customer">Customer</option>
+                      <option value="rider">Rider</option>
+                      <option value="vendor">Vendor / Store</option>
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="email" className="mb-2 block text-sm font-bold">Email registered to your account</label>
-                    <input id="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 text-sm outline-none focus:border-[#2ECC71] focus:ring-4 focus:ring-[#2ECC71]/10" />
+                    <label htmlFor="delete-email" className="mb-1.5 block text-xs font-bold">
+                      Email registered to your account
+                    </label>
+                    <input
+                      id="delete-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-xl border border-[#DCDCD6] bg-white px-4 py-3 text-sm outline-none focus:border-[#2ECC71] focus:ring-4 focus:ring-[#2ECC71]/12"
+                    />
                   </div>
-                  <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm"><div className="flex items-center gap-2 font-bold"><Clock3 className="h-4 w-4 text-brand-primary" />{policy.title}</div><p className="mt-1 text-brand-gray-muted">{policy.detail}</p></div>
-                  <button disabled={busy} type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2ECC71] px-6 py-4 text-base font-bold text-black disabled:opacity-60">{busy ? 'Sending code…' : 'Verify account email'}<ArrowRight className="h-5 w-5" /></button>
+                  <div className="rounded-2xl border border-[#E6E6E1] bg-white p-4 text-xs leading-5">
+                    <p className="flex items-center gap-2 font-bold text-[#0D0D0D]">
+                      <Clock3 className="h-4 w-4 text-[#16864A]" aria-hidden="true" />
+                      {policy.title}
+                    </p>
+                    <p className="mt-1 text-[#5C5C66]">{policy.detail}</p>
+                  </div>
+                  <Button type="submit" variant="primary" size="lg" disabled={busy} className="w-full">
+                    {busy ? 'Sending code…' : 'Verify account email'}
+                    {!busy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                  </Button>
                 </form>
               ) : (
-                <form onSubmit={submitRequest} className="space-y-5">
-                  <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm"><p>A 6-digit code was sent to <strong>{email}</strong>. Enter it to confirm that you own this account.</p></div>
+                <form onSubmit={submitRequest} className="space-y-4">
+                  <p className="rounded-2xl border border-[#E6E6E1] bg-white p-4 text-xs leading-5 text-[#5C5C66]">
+                    A 6-digit code was sent to <strong className="text-[#0D0D0D]">{email}</strong>. Enter it to confirm ownership.
+                  </p>
                   <div>
-                    <label htmlFor="otp" className="mb-2 block text-sm font-bold">Email verification code</label>
-                    <input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" className="w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3.5 text-center text-xl tracking-[0.5em] outline-none focus:border-[#2ECC71]" />
+                    <label htmlFor="delete-otp" className="mb-1.5 block text-xs font-bold">
+                      Email verification code
+                    </label>
+                    <input
+                      id="delete-otp"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      className="w-full rounded-xl border border-[#DCDCD6] bg-white px-4 py-3 text-center text-xl font-extrabold tracking-[0.45em] outline-none focus:border-[#2ECC71]"
+                    />
                   </div>
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Submitting this request does not delete your account immediately. Your request will be reviewed and processed within the stated timeframe, subject to pending payments and checks.</div>
-                  <button disabled={busy} type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2ECC71] px-6 py-4 text-base font-bold text-black disabled:opacity-60">{busy ? 'Submitting…' : 'Confirm deletion request'}<ArrowRight className="h-5 w-5" /></button>
-                  <button type="button" onClick={() => { setStage('email'); setOtp(''); setError(''); }} className="w-full text-sm font-semibold text-brand-gray-muted hover:text-black">Use a different email</button>
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
+                    Submitting this request does not delete your account immediately. It will be reviewed within the stated timeframe subject to pending settlements and checks.
+                  </div>
+                  <Button type="submit" variant="primary" size="lg" disabled={busy} className="w-full">
+                    {busy ? 'Submitting…' : 'Confirm deletion request'}
+                    {!busy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStage('email');
+                      setOtp('');
+                      setError('');
+                    }}
+                    className="w-full text-xs font-semibold text-[#5C5C66] hover:text-[#0D0D0D]"
+                  >
+                    Use a different email
+                  </button>
                 </form>
               )}
 
-              {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+              {error && (
+                <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  {error}
+                </p>
+              )}
             </div>
           </div>
 
           <aside className="space-y-5 lg:col-span-5">
-            <div className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8">
-              <Shield className="mb-4 h-7 w-7 text-brand-primary" />
-              <h2 className="text-xl font-black">What happens next?</h2>
-              <ul className="mt-5 space-y-4 text-sm leading-relaxed text-brand-gray-muted">
-                <li>• We verify account ownership using a one-time email code.</li>
+            <div className="rounded-3xl border border-[#E6E6E1] bg-white p-7">
+              <Shield className="h-6 w-6 text-[#16864A]" aria-hidden="true" />
+              <h2 className="mt-4 text-lg font-extrabold">What happens next?</h2>
+              <ul className="mt-4 space-y-3 text-xs leading-6 text-[#5C5C66]">
+                <li>• Ownership is verified with a one-time email code.</li>
                 <li>• Customers: normally completed within 24 hours.</li>
-                <li>• Riders and vendors: normally completed within 1–2 days while pending earnings, payments, settlements and verification checks are reviewed.</li>
-                <li>• We retain only records required for accounting, security, fraud prevention, transactions, disputes or legal obligations.</li>
-                <li>• You receive one email when the request is received and another only after deletion is completed.</li>
+                <li>• Riders and vendors: normally completed within 1–2 days while pending settlements and checks are reviewed.</li>
+                <li>• Required accounting, security and transaction records may be retained per law.</li>
               </ul>
             </div>
-            <div className="rounded-3xl border border-neutral-200 bg-[#FAF9FA] p-6 sm:p-8">
-              <Mail className="mb-4 h-7 w-7 text-brand-primary" />
-              <h2 className="text-xl font-black">Need help?</h2>
-              <p className="mt-2 text-sm leading-relaxed text-brand-gray-muted">If you cannot access your registered email or have a pending settlement question, contact Rivo Support.</p>
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-4 inline-block font-bold text-brand-primary hover:underline">{SUPPORT_EMAIL}</a>
+            <div className="rounded-3xl border border-[#E6E6E1] bg-[#FAF9F7] p-7">
+              <Mail className="h-6 w-6 text-[#16864A]" aria-hidden="true" />
+              <h2 className="mt-4 text-lg font-extrabold">Need help?</h2>
+              <p className="mt-2 text-xs leading-6 text-[#5C5C66]">
+                If you cannot access your registered email or have a settlement question, contact RivoCity Support.
+              </p>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="mt-3 inline-block text-sm font-bold text-[#16864A] hover:underline"
+              >
+                {SUPPORT_EMAIL}
+              </a>
             </div>
           </aside>
         </div>

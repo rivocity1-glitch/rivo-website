@@ -31,6 +31,7 @@ const Customers = React.lazy(() => import('./pages/Customers'));
 const Riders = React.lazy(() => import('./pages/Riders'));
 const RealEstate = React.lazy(() => import('./pages/RealEstate'));
 const Fashion = React.lazy(() => import('./pages/Fashion'));
+const VendorVerification = React.lazy(() => import('./pages/VendorVerification'));
 
 // Complete web marketplace routes (kept alongside the introductory RivoCity homepage)
 const MarketplaceHome = React.lazy(() =>
@@ -143,6 +144,7 @@ const App: React.FC = () => (
                 />
 
                 {/* Platform & informational pages */}
+                <Route path="vendor/verification" element={<VendorVerification />} />
                 <Route path="customers" element={<Customers />} />
                 <Route path="riders" element={<Riders />} />
                 <Route path="real-estate" element={<RealEstate />} />

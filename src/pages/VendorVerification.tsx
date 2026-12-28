@@ -15,6 +15,7 @@ import {
   LogOut,
   History,
   Info,
+  AlertTriangle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -25,6 +26,8 @@ import {
   createSignedDocumentUrl,
   inferRequirementsForCategories,
   isValidGstinFormat,
+  isValidPanFormat,
+  redeemVendorSsoHandoff,
   requestAuthorizedGstinVerification,
   uploadComplianceDocumentFile,
   type ComplianceDocRecord,
@@ -37,6 +40,7 @@ import {
   buildGstReportCsv,
   downloadCsvFile,
   summarizeGstInvoices,
+  type GstReportDraftStatus,
   type InvoiceRowForGst,
 } from '../lib/gstReporting';
 
@@ -52,6 +56,7 @@ interface VendorProfileSummary {
   store_name: string | null;
   categories: string[] | string | null;
   gst_number: string | null;
+  pan_number: string | null;
   fssai_license: string | null;
   drug_license: string | null;
   drug_license_expiry: string | null;
@@ -68,6 +73,7 @@ const formatInr = (value: number) =>
 
 const VendorVerification: React.FC = () => {
   const [authLoading, setAuthLoading] = useState(true);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [vendor, setVendor] = useState<VendorRow | null>(null);
   const [profile, setProfile] = useState<VendorProfileSummary | null>(null);
@@ -96,6 +102,8 @@ const VendorVerification: React.FC = () => {
   // GST reports state
   const [invoices, setInvoices] = useState<InvoiceRowForGst[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [reportDraftStatus, setReportDraftStatus] = useState<GstReportDraftStatus>('draft');
+  const [savingReport, setSavingReport] = useState(false);
   const [invoicesLoading, setInvoicesLoading] = useState(false);
 
   const loadComplianceData = useCallback(async (vendorId: string) => {
@@ -104,7 +112,7 @@ const VendorVerification: React.FC = () => {
     const { data: docRows, error: docErr } = await supabase
       .from('vendor_compliance_documents')
       .select(
-        'id, vendor_id, document_type, document_number, file_path, mime_type, file_size_bytes, is_sensitive, status, expiry_date, rejection_reason, verification_method, verified_at, submitted_at, updated_at',
+        'id, vendor_id, document_type, document_number, storage_path, original_filename, mime_type, file_size_bytes, is_sensitive, is_required, status, gst_registration_status, issue_date, expiry_date, submitted_at, verified_at, rejection_reason, reviewer_notes, verification_provider, updated_at',
       )
       .eq('vendor_id', vendorId)
       .order('updated_at', { ascending: false });
@@ -121,7 +129,7 @@ const VendorVerification: React.FC = () => {
 
     const { data: eventRows } = await supabase
       .from('vendor_compliance_events')
-      .select('id, document_id, previous_status, new_status, note, actor_role, created_at')
+      .select('id, document_id, vendor_id, document_type, previous_status, new_status, actor_auth_id, note, created_at')
       .eq('vendor_id', vendorId)
       .order('created_at', { ascending: false })
       .limit(50);
@@ -136,7 +144,7 @@ const VendorVerification: React.FC = () => {
       const { data, error } = await supabase
         .from('invoices')
         .select(
-          'id, invoice_number, invoice_type, subtotal, discount_amount, taxable_amount, cgst_amount, sgst_amount, igst_amount, gst_amount, total_amount, status, created_at',
+          'id, order_id, invoice_number, invoice_type, subtotal, discount_amount, taxable_amount, cgst_amount, sgst_amount, igst_amount, gst_amount, total_amount, status, created_at',
         )
         .eq('vendor_id', vendorId)
         .order('created_at', { ascending: false })
@@ -150,86 +158,118 @@ const VendorVerification: React.FC = () => {
     }
   }, []);
 
-  const checkVendorSession = useCallback(async () => {
-    if (!supabase) {
-      setAuthError('Supabase is not configured in this environment.');
-      setAuthLoading(false);
-      return;
-    }
-
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      const {
-        data: { user },
-        error: userErr,
-      } = await supabase.auth.getUser();
-
-      if (userErr || !user) {
-        setUserEmail(null);
-        setVendor(null);
-        setProfile(null);
+  const checkVendorSession = useCallback(
+    async (expectedVendorId?: string) => {
+      if (!supabase) {
+        setAuthError('Supabase is not configured in this environment.');
+        setAuthLoading(false);
         return;
       }
 
-      setUserEmail(user.email || null);
+      setAuthLoading(true);
+      setAuthError(null);
+      try {
+        const {
+          data: { user },
+          error: userErr,
+        } = await supabase.auth.getUser();
 
-      const { data: vendorRow, error: vErr } = await supabase
-        .from('vendors')
-        .select('id, shop_name, shop_code, email, status')
-        .eq('auth_user_id', user.id)
-        .maybeSingle();
+        if (userErr || !user) {
+          setAuthUserId(null);
+          setUserEmail(null);
+          setVendor(null);
+          setProfile(null);
+          return;
+        }
 
-      if (vErr) {
-        setAuthError(vErr.message);
-        return;
-      }
+        setAuthUserId(user.id);
+        setUserEmail(user.email || null);
 
-      if (!vendorRow) {
-        setVendor(null);
-        setProfile(null);
-        setAuthError(
-          'This signed-in account is not linked to a RivoCity vendor profile. Sign out and sign in with your Vendor Portal account.',
-        );
-        return;
-      }
+        const { data: vendorRow, error: vErr } = await supabase
+          .from('vendors')
+          .select('id, shop_name, shop_code, email, status')
+          .eq('auth_user_id', user.id)
+          .maybeSingle();
 
-      const v = vendorRow as VendorRow;
-      setVendor(v);
+        if (vErr) {
+          setAuthError(vErr.message);
+          return;
+        }
 
-      const { data: pRow } = await supabase
-        .from('vendor_profiles')
-        .select('store_name, categories, gst_number, fssai_license, drug_license, drug_license_expiry')
-        .eq('vendor_id', v.id)
-        .maybeSingle();
+        if (!vendorRow) {
+          setVendor(null);
+          setProfile(null);
+          setAuthError(
+            'This signed-in account is not linked to a RivoCity vendor profile. Sign out and sign in with your Vendor Portal account.',
+          );
+          return;
+        }
 
-      const p = (pRow || null) as VendorProfileSummary | null;
-      setProfile(p);
+        const v = vendorRow as VendorRow;
+        if (expectedVendorId && v.id !== expectedVendorId) {
+          await supabase.auth.signOut();
+          setVendor(null);
+          setProfile(null);
+          setAuthError('Vendor handoff mismatch detected. Please sign in manually.');
+          return;
+        }
 
-      if (p) {
-        setDraftNumbers((prev) => ({
-          gstin: prev.gstin ?? p.gst_number ?? '',
-          fssai: prev.fssai ?? p.fssai_license ?? '',
-          drug_license_20: prev.drug_license_20 ?? p.drug_license ?? '',
-          ...prev,
-        }));
-        if (p.drug_license_expiry) {
-          setDraftExpiry((prev) => ({
-            drug_license_20: prev.drug_license_20 ?? p.drug_license_expiry ?? '',
+        setVendor(v);
+
+        const { data: pRow } = await supabase
+          .from('vendor_profiles')
+          .select('store_name, categories, gst_number, pan_number, fssai_license, drug_license, drug_license_expiry')
+          .eq('vendor_id', v.id)
+          .maybeSingle();
+
+        const p = (pRow || null) as VendorProfileSummary | null;
+        setProfile(p);
+
+        if (p) {
+          setDraftNumbers((prev) => ({
+            gstin: prev.gstin ?? p.gst_number ?? '',
+            pan: prev.pan ?? p.pan_number ?? '',
+            fssai: prev.fssai ?? p.fssai_license ?? '',
+            drug_license_20: prev.drug_license_20 ?? p.drug_license ?? '',
             ...prev,
           }));
+          if (p.drug_license_expiry) {
+            setDraftExpiry((prev) => ({
+              drug_license_20: prev.drug_license_20 ?? p.drug_license_expiry ?? '',
+              ...prev,
+            }));
+          }
         }
-      }
 
-      await Promise.all([loadComplianceData(v.id), loadInvoices(v.id)]);
-    } finally {
-      setAuthLoading(false);
-    }
-  }, [loadComplianceData, loadInvoices]);
+        await Promise.all([loadComplianceData(v.id), loadInvoices(v.id)]);
+      } finally {
+        setAuthLoading(false);
+      }
+    },
+    [loadComplianceData, loadInvoices],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void checkVendorSession();
+      void (async () => {
+        // Consume single-use SSO handoff code from URL hash fragment (#handoff=...)
+        // and immediately scrub it from browser history before network exchange.
+        const hash = window.location.hash || '';
+        const match = hash.match(/(?:^#|&)handoff=([0-9a-f]{64})(?:&|$)/i);
+        if (match) {
+          const code = match[1];
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          const result = await redeemVendorSsoHandoff(code);
+          if (!result.ok) {
+            setAuthError(result.error || 'SSO handoff failed.');
+            setAuthLoading(false);
+            return;
+          }
+          await checkVendorSession(result.vendorId);
+          return;
+        }
+        await checkVendorSession();
+      })();
     }, 0);
     return () => window.clearTimeout(timer);
   }, [checkVendorSession]);
@@ -259,6 +299,7 @@ const VendorVerification: React.FC = () => {
     await supabase.auth.signOut();
     setVendor(null);
     setProfile(null);
+    setAuthUserId(null);
     setUserEmail(null);
     setDocs([]);
     setEvents([]);
@@ -286,6 +327,7 @@ const VendorVerification: React.FC = () => {
     }
     if (!req.required) {
       if (req.type === 'gstin' && profile?.gst_number) return 'submitted';
+      if (req.type === 'pan' && profile?.pan_number) return 'submitted';
       if (req.type === 'fssai' && profile?.fssai_license) return 'submitted';
       if (req.type === 'drug_license_20' && profile?.drug_license) return 'submitted';
       return 'not_required';
@@ -315,7 +357,7 @@ const VendorVerification: React.FC = () => {
     if (!migrationReady) {
       setFeedback({
         kind: 'info',
-        text: 'Document submission will go live once the vendor compliance migration (vendor_compliance_documents) is applied to Supabase.',
+        text: 'Document submission will go live once the vendor compliance migration (20261228170000_vendor_help_compliance_system.sql) is applied to Supabase.',
       });
       return;
     }
@@ -331,6 +373,14 @@ const VendorVerification: React.FC = () => {
       return;
     }
 
+    if (req.type === 'pan' && docNumber && !isValidPanFormat(docNumber)) {
+      setFeedback({
+        kind: 'err',
+        text: 'Enter a valid 10-character PAN (for example ABCDE1234F).',
+      });
+      return;
+    }
+
     if (!docNumber && !file) {
       setFeedback({
         kind: 'err',
@@ -341,26 +391,40 @@ const VendorVerification: React.FC = () => {
 
     setSubmittingType(req.type);
     try {
-      let uploaded: { path: string; mimeType: string; sizeBytes: number } | null = null;
+      let uploaded: {
+        storagePath: string;
+        originalFilename: string;
+        mimeType: string;
+        sizeBytes: number;
+      } | null = null;
       if (file) {
         uploaded = await uploadComplianceDocumentFile(vendor.id, req.type, file);
       }
 
       const existing = getDocForType(req.type);
+      // Payload uses ONLY canonical migration columns; server trigger enforces
+      // verified_at = null, verified_by = null, verification_provider = null, and
+      // is_sensitive = true for medical_certificate.
       const payload = {
         vendor_id: vendor.id,
         document_type: req.type,
         document_number: docNumber || existing?.document_number || null,
-        file_path: uploaded?.path ?? existing?.file_path ?? null,
+        storage_path: uploaded?.storagePath ?? existing?.storage_path ?? null,
+        original_filename: uploaded?.originalFilename ?? existing?.original_filename ?? null,
         mime_type: uploaded?.mimeType ?? existing?.mime_type ?? null,
         file_size_bytes: uploaded?.sizeBytes ?? existing?.file_size_bytes ?? null,
         is_sensitive: req.sensitive,
+        is_required: req.required,
         status: 'submitted' as ComplianceStatus,
+        gst_registration_status:
+          req.type === 'gstin'
+            ? unregisteredGst
+              ? 'unregistered'
+              : 'registered'
+            : existing?.gst_registration_status ?? null,
         expiry_date: req.hasExpiry ? expiry || existing?.expiry_date || null : null,
         rejection_reason: null,
-        verification_method: 'manual_review',
         submitted_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
       };
 
       const { error } = existing
@@ -387,8 +451,8 @@ const VendorVerification: React.FC = () => {
     }
   };
 
-  const handleOpenSignedFile = async (filePath: string) => {
-    const url = await createSignedDocumentUrl(filePath);
+  const handleOpenSignedFile = async (storagePath: string) => {
+    const url = await createSignedDocumentUrl(storagePath);
     if (url) {
       window.open(url, '_blank', 'noopener,noreferrer');
     } else {
@@ -412,12 +476,67 @@ const VendorVerification: React.FC = () => {
     return invoices.filter((inv) => inv.created_at?.startsWith(selectedMonth));
   }, [invoices, selectedMonth]);
 
-  const gstSummary = useMemo(() => summarizeGstInvoices(filteredInvoices), [filteredInvoices]);
+  const gstSummary = useMemo(
+    () => summarizeGstInvoices(filteredInvoices, profile?.gst_number),
+    [filteredInvoices, profile?.gst_number],
+  );
+
+  const persistGstReportSnapshot = async (status: GstReportDraftStatus) => {
+    if (!supabase || !vendor || !migrationReady) return;
+    setSavingReport(true);
+    try {
+      const dates = filteredInvoices
+        .map((i) => i.created_at?.slice(0, 10))
+        .filter((d): d is string => Boolean(d))
+        .sort();
+      const periodStart =
+        selectedMonth !== 'all' ? `${selectedMonth}-01` : dates[0] || new Date().toISOString().slice(0, 10);
+      const periodEnd = dates[dates.length - 1] || new Date().toISOString().slice(0, 10);
+
+      const { error } = await supabase.from('vendor_gst_reports').insert({
+        vendor_id: vendor.id,
+        report_type: 'sales_summary',
+        period_start: periodStart,
+        period_end: periodEnd,
+        filing_status: status,
+        summary_totals: {
+          invoice_count: gstSummary.invoiceCount,
+          product_taxable: gstSummary.productTaxable,
+          cgst: gstSummary.cgstTotal,
+          sgst: gstSummary.sgstTotal,
+          igst: gstSummary.igstTotal,
+          gst_total: gstSummary.gstTotal,
+          platform_fee_invoices: gstSummary.platformFeeInvoiceCount,
+          platform_fee_total: gstSummary.platformFeeTotal,
+          cancelled_excluded: gstSummary.cancelledCount,
+          duplicates_excluded: gstSummary.duplicateCount,
+          missing_tax_breakdown: gstSummary.missingTaxBreakdownCount,
+        },
+        created_by: authUserId,
+      });
+
+      if (error) {
+        setFeedback({ kind: 'err', text: `Could not save report snapshot: ${error.message}` });
+      } else {
+        setReportDraftStatus(status);
+        setFeedback({
+          kind: 'ok',
+          text: `GST preparation report recorded as "${status.replace(/_/g, ' ')}" (not filed with GST portal).`,
+        });
+      }
+    } finally {
+      setSavingReport(false);
+    }
+  };
 
   const handleDownloadGstCsv = () => {
     const label = selectedMonth === 'all' ? 'All Stored Invoices' : selectedMonth;
-    const csv = buildGstReportCsv(filteredInvoices, label);
+    const csv = buildGstReportCsv(filteredInvoices, label, 'exported');
     downloadCsvFile(`rivocity-gst-draft-${selectedMonth}.csv`, csv);
+    setReportDraftStatus('exported');
+    if (migrationReady) {
+      void persistGstReportSnapshot('exported');
+    }
   };
 
   if (authLoading) {
@@ -442,9 +561,9 @@ const VendorVerification: React.FC = () => {
               Vendor Verification & GST Prep
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-neutral-600">
-              Submit GSTIN, FSSAI, drug licenses, and category-specific business documents outside
-              the daily Vendor Portal. Documents remain in private storage and are verified only
-              after review.
+              Submit GSTIN, PAN, FSSAI, drug licenses, and category-specific business documents
+              outside the daily Vendor Portal. Documents remain in private storage and are verified
+              only after review.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -458,7 +577,7 @@ const VendorVerification: React.FC = () => {
             {vendor && (
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={() => void handleSignOut()}
                 className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 py-2 text-xs font-semibold text-neutral-600 transition hover:bg-neutral-50"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -484,7 +603,7 @@ const VendorVerification: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleVendorLogin} className="mt-5 space-y-4">
+            <form onSubmit={(e) => void handleVendorLogin(e)} className="mt-5 space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-600">
                   Registered Email
@@ -643,14 +762,19 @@ const VendorVerification: React.FC = () => {
                       onNumberChange={(v) =>
                         setDraftNumbers((prev) => ({
                           ...prev,
-                          [req.type]: req.type === 'gstin' ? v.toUpperCase() : v,
+                          [req.type]:
+                            req.type === 'gstin' || req.type === 'pan' ? v.toUpperCase() : v,
                         }))
                       }
                       onExpiryChange={(v) =>
                         setDraftExpiry((prev) => ({ ...prev, [req.type]: v }))
                       }
                       onSubmit={(file) => void handleSubmitDocument(req, file)}
-                      onOpenFile={existing?.file_path ? () => void handleOpenSignedFile(existing.file_path!) : undefined}
+                      onOpenFile={
+                        existing?.storage_path
+                          ? () => void handleOpenSignedFile(existing.storage_path!)
+                          : undefined
+                      }
                       extraGstinActions={
                         req.type === 'gstin' && !unregisteredGst ? (
                           <div className="mt-2 space-y-1.5">
@@ -690,6 +814,9 @@ const VendorVerification: React.FC = () => {
                       <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
                         <div>
                           <p className="font-semibold text-[#0D0D0D]">
+                            <span className="mr-2 rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] uppercase text-neutral-600">
+                              {ev.document_type}
+                            </span>
                             {ev.previous_status ? `${ev.previous_status} → ` : ''}
                             {ev.new_status}
                           </p>
@@ -697,7 +824,10 @@ const VendorVerification: React.FC = () => {
                         </div>
                         <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500">
                           <Clock className="h-3 w-3" />
-                          {new Date(ev.created_at).toLocaleString()} · {ev.actor_role}
+                          {new Date(ev.created_at).toLocaleString()} ·{' '}
+                          {ev.actor_auth_id && ev.actor_auth_id === authUserId
+                            ? 'You'
+                            : 'Reviewer / System'}
                         </span>
                       </li>
                     ))}
@@ -713,12 +843,24 @@ const VendorVerification: React.FC = () => {
                   <div className="flex items-start gap-2">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                     <p>
-                      <strong>Draft Preparation Only:</strong> This report summarizes stored{' '}
-                      <code>public.invoices</code> records to help you and your CA prepare filings.
-                      It does <strong>not</strong> file GSTR-1 or GSTR-3B returns directly.
+                      <strong>Preparation Only — Current Status: {reportDraftStatus.replace(/_/g, ' ').toUpperCase()}.</strong>{' '}
+                      This report summarizes stored <code>public.invoices</code> records to help you
+                      and your CA prepare filings. It does <strong>not</strong> file GSTR-1 or
+                      GSTR-3B returns directly.
                     </p>
                   </div>
                 </div>
+
+                {gstSummary.warnings.length > 0 && (
+                  <div className="space-y-1.5 rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-xs text-orange-900">
+                    {gstSummary.warnings.map((w, idx) => (
+                      <p key={idx} className="flex items-start gap-2">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
+                        <span>{w}</span>
+                      </p>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <select
@@ -734,15 +876,28 @@ const VendorVerification: React.FC = () => {
                     ))}
                   </select>
 
-                  <button
-                    type="button"
-                    disabled={filteredInvoices.length === 0}
-                    onClick={handleDownloadGstCsv}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#0D0D0D] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#2ECC71] hover:text-[#0D0D0D] disabled:opacity-50"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Export CA-Ready CSV
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {migrationReady && (
+                      <button
+                        type="button"
+                        disabled={savingReport || filteredInvoices.length === 0}
+                        onClick={() => void persistGstReportSnapshot('ready_for_ca')}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-[#0D0D0D] transition hover:border-[#2ECC71] disabled:opacity-50"
+                      >
+                        {savingReport && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        Save Snapshot (Ready for CA)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={filteredInvoices.length === 0}
+                      onClick={handleDownloadGstCsv}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#0D0D0D] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#2ECC71] hover:text-[#0D0D0D] disabled:opacity-50"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export CA-Ready CSV
+                    </button>
+                  </div>
                 </div>
 
                 {invoicesLoading ? (
@@ -772,6 +927,7 @@ const VendorVerification: React.FC = () => {
                             <th className="px-4 py-3">Invoice #</th>
                             <th className="px-4 py-3">Date</th>
                             <th className="px-4 py-3">Type</th>
+                            <th className="px-4 py-3">Status</th>
                             <th className="px-4 py-3 text-right">Taxable</th>
                             <th className="px-4 py-3 text-right">GST</th>
                             <th className="px-4 py-3 text-right">Total</th>
@@ -780,7 +936,7 @@ const VendorVerification: React.FC = () => {
                         <tbody className="divide-y divide-neutral-100">
                           {filteredInvoices.length === 0 ? (
                             <tr>
-                              <td colSpan={6} className="px-4 py-8 text-center text-neutral-500">
+                              <td colSpan={7} className="px-4 py-8 text-center text-neutral-500">
                                 No invoices found for the selected period.
                               </td>
                             </tr>
@@ -796,11 +952,14 @@ const VendorVerification: React.FC = () => {
                                 <td className="px-4 py-2.5 capitalize text-neutral-600">
                                   {inv.invoice_type || 'vendor'}
                                 </td>
-                                <td className="px-4 py-2.5 text-right text-neutral-700">
-                                  {formatInr(Number(inv.taxable_amount || 0))}
+                                <td className="px-4 py-2.5 capitalize text-neutral-600">
+                                  {inv.status || '—'}
                                 </td>
                                 <td className="px-4 py-2.5 text-right text-neutral-700">
-                                  {formatInr(Number(inv.gst_amount || 0))}
+                                  {inv.taxable_amount === null ? 'Missing' : formatInr(Number(inv.taxable_amount))}
+                                </td>
+                                <td className="px-4 py-2.5 text-right text-neutral-700">
+                                  {inv.gst_amount === null ? 'Missing' : formatInr(Number(inv.gst_amount))}
                                 </td>
                                 <td className="px-4 py-2.5 text-right font-semibold text-[#0D0D0D]">
                                   {formatInr(Number(inv.total_amount || 0))}
@@ -888,6 +1047,12 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
         </div>
       )}
 
+      {existing?.reviewer_notes && (
+        <div className="mt-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
+          <strong>Reviewer note:</strong> {existing.reviewer_notes}
+        </div>
+      )}
+
       {onToggleUnregistered && (
         <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-neutral-700">
           <input
@@ -936,7 +1101,11 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
             </label>
             <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2 text-xs text-neutral-700 hover:border-[#2ECC71]">
               <Upload className="h-3.5 w-3.5 shrink-0 text-[#16864A]" />
-              <span className="truncate">{selectedFile ? selectedFile.name : 'Choose file (max 10 MB)'}</span>
+              <span className="truncate">
+                {selectedFile
+                  ? selectedFile.name
+                  : existing?.original_filename || 'Choose file (max 10 MB)'}
+              </span>
               <input
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png,.webp"
@@ -952,6 +1121,9 @@ const DocumentRow: React.FC<DocumentRowProps> = ({
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-500">
           {existing?.submitted_at && (
             <span>Submitted {new Date(existing.submitted_at).toLocaleDateString()}</span>
+          )}
+          {existing?.verification_provider && (
+            <span>Verified via {existing.verification_provider}</span>
           )}
           {onOpenFile && (
             <button

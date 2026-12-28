@@ -10,6 +10,14 @@ export type ComplianceStatus =
   | 'expired'
   | 'action_required';
 
+export type GstRegistrationStatus =
+  | 'registered'
+  | 'unregistered'
+  | 'composition'
+  | 'active'
+  | 'inactive'
+  | 'cancelled';
+
 export type ComplianceDocumentType =
   | 'gstin'
   | 'fssai'
@@ -18,34 +26,49 @@ export type ComplianceDocumentType =
   | 'drug_license_21'
   | 'drug_license_21c'
   | 'business_registration'
+  | 'pan'
   | 'medical_certificate'
   | 'other';
 
+/**
+ * Matches public.vendor_compliance_documents in
+ * 20261228170000_vendor_help_compliance_system.sql verbatim.
+ */
 export interface ComplianceDocRecord {
   id: string;
   vendor_id: string;
   document_type: ComplianceDocumentType;
   document_number: string | null;
-  file_path: string | null;
+  storage_path: string | null;
+  original_filename: string | null;
   mime_type: string | null;
   file_size_bytes: number | null;
   is_sensitive: boolean;
+  is_required: boolean;
   status: ComplianceStatus;
+  gst_registration_status: GstRegistrationStatus | null;
+  issue_date: string | null;
   expiry_date: string | null;
-  rejection_reason: string | null;
-  verification_method: string | null;
-  verified_at: string | null;
   submitted_at: string | null;
+  verified_at: string | null;
+  rejection_reason: string | null;
+  reviewer_notes: string | null;
+  verification_provider: string | null;
   updated_at: string;
 }
 
+/**
+ * Matches public.vendor_compliance_events verbatim.
+ */
 export interface ComplianceEventRecord {
   id: string;
-  document_id: string;
+  document_id: string | null;
+  vendor_id: string;
+  document_type: string;
   previous_status: string | null;
   new_status: string;
+  actor_auth_id: string | null;
   note: string | null;
-  actor_role: string;
   created_at: string;
 }
 
@@ -69,9 +92,14 @@ export const VENDOR_PORTAL_URL: string = (
 ).replace(/\/$/, '');
 
 export const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+export const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
 
 export function isValidGstinFormat(value: string): boolean {
   return GSTIN_REGEX.test(value.trim().toUpperCase());
+}
+
+export function isValidPanFormat(value: string): boolean {
+  return PAN_REGEX.test(value.trim().toUpperCase());
 }
 
 export const COMPLIANCE_STATUS_LABELS: Record<ComplianceStatus, string> = {
@@ -127,6 +155,30 @@ export function inferRequirementsForCategories(categories: string[]): DocumentRe
         'Required only for GST-registered businesses. Unregistered vendors below the statutory threshold may declare themselves unregistered.',
     },
     {
+      type: 'pan',
+      label: 'Business / Proprietor PAN',
+      shortLabel: 'PAN',
+      required: false,
+      sensitive: false,
+      hasExpiry: false,
+      numberLabel: '10-character PAN',
+      numberPlaceholder: 'e.g. ABCDE1234F',
+      whyRequired:
+        'Supports tax identity matching for GST invoicing and settlements where applicable.',
+    },
+    {
+      type: 'business_registration',
+      label: 'Business Registration / Shop Act',
+      shortLabel: 'Business Reg.',
+      required: true,
+      sensitive: false,
+      hasExpiry: true,
+      numberLabel: 'Registration / Udyam / Shop Act Number',
+      numberPlaceholder: 'e.g. UDYAM-MH-00-0000000',
+      whyRequired:
+        'Establishes lawful business identity for payouts, invoicing, and store verification.',
+    },
+    {
       type: 'fssai',
       label: 'FSSAI Food License',
       shortLabel: 'FSSAI',
@@ -153,6 +205,18 @@ export function inferRequirementsForCategories(categories: string[]): DocumentRe
         : 'Required only for pharmacy, chemist, or medical stores.',
     },
     {
+      type: 'drug_license_20c',
+      label: 'Drug License — Form 20C (Homoeopathic Retail)',
+      shortLabel: 'Drug License 20C',
+      required: false,
+      sensitive: false,
+      hasExpiry: true,
+      numberLabel: 'Form 20C License Number',
+      numberPlaceholder: 'Optional — homoeopathic retail only',
+      whyRequired:
+        'Required only if your store dispenses homoeopathic medicines under Form 20C.',
+    },
+    {
       type: 'drug_license_21',
       label: 'Drug License — Form 21 (Biologicals)',
       shortLabel: 'Drug License 21',
@@ -166,16 +230,16 @@ export function inferRequirementsForCategories(categories: string[]): DocumentRe
         : 'Required only for pharmacy, chemist, or medical stores.',
     },
     {
-      type: 'business_registration',
-      label: 'Business Registration / Shop Act',
-      shortLabel: 'Business Reg.',
-      required: true,
+      type: 'drug_license_21c',
+      label: 'Drug License — Form 21C (Restricted / Renewal)',
+      shortLabel: 'Drug License 21C',
+      required: false,
       sensitive: false,
       hasExpiry: true,
-      numberLabel: 'Registration / Udyam / Shop Act Number',
-      numberPlaceholder: 'e.g. UDYAM-MH-00-0000000',
+      numberLabel: 'Form 21C License Number',
+      numberPlaceholder: 'Optional — only when applicable',
       whyRequired:
-        'Helps establish lawful business identity for payouts, invoicing, and store verification.',
+        'Required only where your pharmacy licence schedule specifies Form 21C.',
     },
     {
       type: 'medical_certificate',
@@ -187,8 +251,20 @@ export function inferRequirementsForCategories(categories: string[]): DocumentRe
       numberLabel: 'Certificate / Registration Number',
       numberPlaceholder: 'Optional — only when applicable',
       whyRequired: isMedical
-        ? 'Optional supplementary certificate stored in encrypted private storage. Submit only if requested for your licence category.'
-        : 'Not required for general retail stores. Stored privately only when legally or operationally required.',
+        ? 'Always stored in encrypted private storage. Submit only if requested for your licence category.'
+        : 'Not required for general retail stores. Always marked private when submitted.',
+    },
+    {
+      type: 'other',
+      label: 'Other Supporting Business Document',
+      shortLabel: 'Other',
+      required: false,
+      sensitive: false,
+      hasExpiry: true,
+      numberLabel: 'Reference / Document Number',
+      numberPlaceholder: 'Optional reference number',
+      whyRequired:
+        'Use for trade licenses, NOCs, or additional verification documents requested during review.',
     },
   ];
 }
@@ -197,22 +273,23 @@ export async function uploadComplianceDocumentFile(
   vendorId: string,
   docType: ComplianceDocumentType,
   file: File,
-): Promise<{ path: string; mimeType: string; sizeBytes: number }> {
+): Promise<{ storagePath: string; originalFilename: string; mimeType: string; sizeBytes: number }> {
   if (!supabase) {
     throw new Error('Supabase is not configured in this environment.');
   }
   if (!ALLOWED_UPLOAD_MIME_TYPES.includes(file.type)) {
     throw new Error('Unsupported file format. Upload a PDF, JPG, PNG, or WEBP file.');
   }
-  if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('File must be 10 MB or smaller.');
+  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('File must be between 1 byte and 10 MB.');
   }
 
   const ext = file.name.split('.').pop()?.toLowerCase() || 'pdf';
   const safeExt = ['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(ext) ? ext : 'pdf';
-  const path = `${vendorId}/${docType}-${Date.now()}.${safeExt}`;
+  // Single-level folder (<vendor_id>/<file>) matching storage.foldername(name) RLS cardinality = 1
+  const storagePath = `${vendorId}/${docType}-${Date.now()}.${safeExt}`;
 
-  const { error } = await supabase.storage.from(COMPLIANCE_BUCKET).upload(path, file, {
+  const { error } = await supabase.storage.from(COMPLIANCE_BUCKET).upload(storagePath, file, {
     contentType: file.type,
     upsert: false,
   });
@@ -222,17 +299,18 @@ export async function uploadComplianceDocumentFile(
   }
 
   return {
-    path,
+    storagePath,
+    originalFilename: file.name.slice(0, 180),
     mimeType: file.type,
     sizeBytes: file.size,
   };
 }
 
-export async function createSignedDocumentUrl(filePath: string): Promise<string | null> {
-  if (!supabase || !filePath) return null;
+export async function createSignedDocumentUrl(storagePath: string): Promise<string | null> {
+  if (!supabase || !storagePath) return null;
   const { data, error } = await supabase.storage
     .from(COMPLIANCE_BUCKET)
-    .createSignedUrl(filePath, 60 * 5);
+    .createSignedUrl(storagePath, 60 * 5);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }
@@ -311,6 +389,62 @@ export async function requestAuthorizedGstinVerification(
       status: 'not_configured',
       message:
         'Format is valid. Live GSP verification is not configured yet — you can submit for manual compliance review.',
+    };
+  }
+}
+
+export interface SsoRedeemResult {
+  ok: boolean;
+  vendorId?: string;
+  error?: string;
+}
+
+/**
+ * Redeems a single-use, 2-minute handoff code from the URL hash fragment via
+ * `redeem-vendor-sso-handoff` Edge Function and establishes the Supabase Auth session.
+ */
+export async function redeemVendorSsoHandoff(code: string): Promise<SsoRedeemResult> {
+  if (!supabase) {
+    return { ok: false, error: 'Supabase is not configured.' };
+  }
+  const normalized = code.trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(normalized)) {
+    return { ok: false, error: 'Invalid handoff code format.' };
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke('redeem-vendor-sso-handoff', {
+      body: { code: normalized },
+    });
+
+    if (error || !data?.token_hash) {
+      return {
+        ok: false,
+        error:
+          'SSO handoff link is expired, already used, or the handoff service is not deployed yet. Sign in with your Vendor Portal email and password below.',
+      };
+    }
+
+    const { error: verifyErr } = await supabase.auth.verifyOtp({
+      token_hash: String(data.token_hash),
+      type: 'magiclink',
+    });
+
+    if (verifyErr) {
+      return {
+        ok: false,
+        error: verifyErr.message || 'Could not establish vendor session from handoff.',
+      };
+    }
+
+    return {
+      ok: true,
+      vendorId: typeof data.vendor_id === 'string' ? data.vendor_id : undefined,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Unable to redeem SSO handoff right now. Please sign in manually.',
     };
   }
 }

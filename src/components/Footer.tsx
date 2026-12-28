@@ -24,6 +24,7 @@ export const Footer: React.FC = () => {
 
   const companyLinks = [
     [t('nav.about', 'About'), '/about'],
+    ['Vendor Verification', '/vendor/verification'],
     [t('nav.fashion', 'Fashion'), '/fashion'],
     [t('nav.realEstate', 'Real Estate'), '/real-estate'],
     [t('nav.help', 'Help'), '/help'],

@@ -185,11 +185,12 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     };
 
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      if (window.location.pathname === '/reset-password') {
+      const path = window.location.pathname;
+      if (path === '/reset-password' || path.startsWith('/vendor')) {
         if (mounted) setLoading(false);
         return;
       }
-      validateSession(initialSession, window.location.pathname === '/signup');
+      validateSession(initialSession, path === '/signup');
     });
 
     const {
@@ -212,12 +213,12 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       }
 
       if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-        const isRecoveryRoute = window.location.pathname === '/reset-password';
-        if (isRecoveryRoute) {
+        const path = window.location.pathname;
+        if (path === '/reset-password' || path.startsWith('/vendor')) {
           if (mounted) setLoading(false);
           return;
         }
-        const isSignupRoute = window.location.pathname === '/signup';
+        const isSignupRoute = path === '/signup';
         // Avoid deadlocks by deferring async Supabase queries outside the auth callback
         window.setTimeout(() => {
           if (mounted) {

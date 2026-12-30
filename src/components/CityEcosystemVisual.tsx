@@ -119,10 +119,10 @@ export const CityEcosystemVisual: React.FC = () => {
               <Store className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold leading-tight text-white">
+              <p className="text-[11px] font-bold leading-tight text-white">
                 {t('home.hero.nodeVendor', 'Local Stores')}
               </p>
-              <p className="mt-0.5 text-[10px] leading-tight text-neutral-400">
+              <p className="mt-0.5 text-[9px] leading-[1.2] text-neutral-400">
                 {t('home.hero.nodeVendorSub', 'Manage inventory & orders')}
               </p>
             </div>
@@ -141,10 +141,10 @@ export const CityEcosystemVisual: React.FC = () => {
               <Bike className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold leading-tight text-white">
+              <p className="text-[11px] font-bold leading-tight text-white">
                 {t('home.hero.nodeRider', 'Delivery Partners')}
               </p>
-              <p className="mt-0.5 text-[10px] leading-tight text-neutral-400">
+              <p className="mt-0.5 text-[9px] leading-[1.2] text-neutral-400">
                 {t('home.hero.nodeRiderSub', 'Pickup & OTP handoff')}
               </p>
             </div>

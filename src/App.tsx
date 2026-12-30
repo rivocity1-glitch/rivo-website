@@ -10,7 +10,6 @@ import { LanguageProvider } from './i18n/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 
 const Home = React.lazy(() => import('./pages/Home'));
-const Explore = React.lazy(() => import('./pages/Explore'));
 const Login = React.lazy(() => import('./pages/Login'));
 const Signup = React.lazy(() => import('./pages/Signup'));
 const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword'));
@@ -33,7 +32,7 @@ const RealEstate = React.lazy(() => import('./pages/RealEstate'));
 const Fashion = React.lazy(() => import('./pages/Fashion'));
 const VendorVerification = React.lazy(() => import('./pages/VendorVerification'));
 
-// Complete web marketplace routes (kept alongside the introductory RivoCity homepage)
+// Public marketplace entry points are temporarily routed to the launch notice.
 const MarketplaceComingSoon = React.lazy(() => import('./pages/MarketplaceComingSoon'));
 
 const App: React.FC = () => (

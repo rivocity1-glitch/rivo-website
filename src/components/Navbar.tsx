@@ -385,25 +385,11 @@ const Navbar = () => {
                           {t('common.myAccount', 'My account')}
                         </Link>
                         <Link
-                          to="/account/addresses"
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#0D0D0D] hover:bg-[#FAF9F7]"
-                        >
-                          <MapPin className="h-4 w-4 text-[#5C5C66]" aria-hidden="true" />
-                          Saved addresses
-                        </Link>
-                        <Link
-                          to="/orders"
+                          to="/account/orders"
                           className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#0D0D0D] hover:bg-[#FAF9F7]"
                         >
                           <Package className="h-4 w-4 text-[#5C5C66]" aria-hidden="true" />
                           {t('common.myOrders', 'My orders')}
-                        </Link>
-                        <Link
-                          to="/shop"
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#0D0D0D] hover:bg-[#FAF9F7]"
-                        >
-                          <ShoppingBag className="h-4 w-4 text-[#5C5C66]" aria-hidden="true" />
-                          Shop local
                         </Link>
                       </div>
                       <div className="border-t border-[#F0F0EB] pt-1.5">

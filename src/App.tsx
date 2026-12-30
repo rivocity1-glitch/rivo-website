@@ -48,7 +48,7 @@ const App: React.FC = () => (
                 {/* Introductory RivoCity platform experience stays on "/" */}
                 <Route index element={<Home />} />
                 <Route path="platform" element={<Home />} />
-                <Route path="explore" element={<Explore />} />
+                <Route path="explore" element={<MarketplaceComingSoon />} />
 
                 {/* Marketplace routes remain reserved while the public launch is prepared. */}
                 <Route path="marketplace" element={<MarketplaceComingSoon />} />

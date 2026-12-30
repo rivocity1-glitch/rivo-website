@@ -390,7 +390,7 @@ export const hi: Record<string, string> = {
   'vendors.afterTrialDescription': '₹0/माह और 5% कमीशन वाले Free प्लान पर जारी रखें या ₹499/माह और 0% कमीशन वाला Basic प्लान चुनें।',
   'vendors.localBusinessTitle': 'स्थानीय व्यवसायों के लिए',
   'vendors.localBusinessDescription': 'RivoCity Vendor Portal से उत्पाद, स्टॉक और ऑर्डर प्रबंधित करें।',
-  'vendors.trialNote': '60 दिनों का ट्रायल आपका Vendor Account सक्रिय होने पर शुरू होता है। ट्रायल समाप्त होने के बाद प्लान की शर्तें लागू होंगी।',
+  'vendors.trialNote': '60 दिनों का ट्रायल शुरू होने की तारीख आपके Vendor Portal में दिखाई जाएगी। ट्रायल समाप्त होने के बाद प्लान की शर्तें लागू होंगी।',
   'vendors.whyTitle': 'असली दुकानों के काम करने के तरीके के अनुसार बना।',
   'vendors.toolsTitle': 'आपकी दुकान के लिए एक ही पोर्टल।',
   'vendors.stepsTitle': 'चार आसान चरणों में ऑनलाइन आएँ।',

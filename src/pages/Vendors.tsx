@@ -174,16 +174,25 @@ const Vendors: React.FC = () => {
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {[
               {
-                title: '1 Month Free',
-                desc: 'Start your RivoCity journey with a free first month on eligible onboarding.',
+                title: t('vendors.trialTitle', '60-Day Free Trial'),
+                desc: t(
+                  'vendors.trialDescription',
+                  'Every newly onboarded vendor gets two months to set up their store, build their catalogue and start serving local customers.',
+                ),
               },
               {
-                title: 'Launch Partner Benefit',
-                desc: 'Selected initial-launch vendors can qualify for an extended benefit of up to 3 months after their first month.',
+                title: t('vendors.afterTrialTitle', 'After Your Trial'),
+                desc: t(
+                  'vendors.afterTrialDescription',
+                  'Continue on the Free plan at ₹0/month with 5% commission, or choose Basic at ₹499/month with 0% commission.',
+                ),
               },
               {
-                title: 'Built for Local Business',
-                desc: 'Manage products, inventory and orders cleanly through the Vendor Portal.',
+                title: t('vendors.localBusinessTitle', 'Built for Local Business'),
+                desc: t(
+                  'vendors.localBusinessDescription',
+                  'Manage products, inventory and orders through the RivoCity Vendor Portal.',
+                ),
               },
             ].map((item) => (
               <div key={item.title} className="border-t-2 border-[#2ECC71] pt-5">
@@ -194,7 +203,10 @@ const Vendors: React.FC = () => {
             ))}
           </div>
           <p className="mt-6 text-xs text-[#5C5C66]">
-            Launch incentives and eligibility vary by city, launch period and vendor activity.
+            {t(
+              'vendors.trialNote',
+              'The 60-day trial begins when your vendor account is activated. Plan terms apply after the trial ends.',
+            )}
           </p>
         </div>
       </section>

@@ -85,14 +85,6 @@ const App: React.FC = () => (
                     </ProtectedRoute>
                   }
                 />
-                <Route
-                  path="account/addresses"
-                  element={
-                    <ProtectedRoute>
-                      <Addresses />
-                    </ProtectedRoute>
-                  }
-                />
 
                 {/* Platform & informational pages */}
                 <Route path="vendor/verification" element={<VendorVerification />} />

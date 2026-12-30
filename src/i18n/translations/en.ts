@@ -405,7 +405,7 @@ export const en: Record<string, string> = {
   'vendors.afterTrialDescription': 'Continue on the Free plan at ₹0/month with 5% commission, or choose Basic at ₹499/month with 0% commission.',
   'vendors.localBusinessTitle': 'Built for Local Business',
   'vendors.localBusinessDescription': 'Manage products, inventory and orders through the RivoCity Vendor Portal.',
-  'vendors.trialNote': 'The 60-day trial begins when your vendor account is activated. Plan terms apply after the trial ends.',
+  'vendors.trialNote': 'The 60-day trial starts on the trial start date shown in your Vendor Portal. Plan terms apply after the trial ends.',
   'vendors.whyTitle': 'Built around how real stores work.',
   'vendors.toolsTitle': 'One portal to run your store.',
   'vendors.stepsTitle': 'Go live in four straightforward steps.',

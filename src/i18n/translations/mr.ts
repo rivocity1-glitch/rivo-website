@@ -390,7 +390,7 @@ export const mr: Record<string, string> = {
   'vendors.afterTrialDescription': '₹०/महिना आणि ५% कमिशन असलेल्या Free प्लॅनवर सुरू ठेवा किंवा ₹४९९/महिना आणि ०% कमिशन असलेला Basic प्लॅन निवडा.',
   'vendors.localBusinessTitle': 'स्थानिक व्यवसायांसाठी',
   'vendors.localBusinessDescription': 'RivoCity Vendor Portal मधून उत्पादने, साठा आणि ऑर्डर्स व्यवस्थापित करा.',
-  'vendors.trialNote': '६० दिवसांची चाचणी तुमचे Vendor Account सक्रिय झाल्यावर सुरू होते. चाचणी संपल्यानंतर प्लॅनच्या अटी लागू होतील.',
+  'vendors.trialNote': '६० दिवसांच्या चाचणीची सुरुवातीची तारीख तुमच्या Vendor Portal मध्ये दिसेल. चाचणी संपल्यानंतर प्लॅनच्या अटी लागू होतील.',
   'vendors.whyTitle': 'प्रत्यक्ष दुकानांच्या कामकाजानुसार तयार.',
   'vendors.toolsTitle': 'तुमच्या दुकानासाठी एकच पोर्टल.',
   'vendors.stepsTitle': 'चार सोप्या टप्प्यांत ऑनलाइन या.',

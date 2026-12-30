@@ -97,10 +97,10 @@ export const CityEcosystemVisual: React.FC = () => {
               <Users className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold leading-tight text-white">
+              <p className="text-[11px] font-bold leading-tight text-white">
                 {t('home.hero.nodeCustomer', 'Customers')}
               </p>
-              <p className="mt-0.5 text-[10px] leading-tight text-neutral-400">
+              <p className="mt-0.5 text-[9px] leading-[1.2] text-neutral-400">
                 {t('home.hero.nodeCustomerSub', 'Discover & order locally')}
               </p>
             </div>
@@ -112,7 +112,7 @@ export const CityEcosystemVisual: React.FC = () => {
           initial={{ opacity: 0.9, x: -4 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute bottom-2 left-0 w-[47.5%] rounded-2xl border border-white/12 bg-[#161616]/95 px-3 py-2.5 backdrop-blur-sm sm:px-3.5"
+          className="absolute bottom-2 left-0 flex h-[88px] w-[47.5%] items-center rounded-2xl border border-white/12 bg-[#161616]/95 px-2.5 py-2 backdrop-blur-sm sm:px-3.5"
         >
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2ECC71]/15 text-[#2ECC71]">
@@ -134,7 +134,7 @@ export const CityEcosystemVisual: React.FC = () => {
           initial={{ opacity: 0.9, x: 4 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute bottom-2 right-0 w-[47.5%] rounded-2xl border border-white/12 bg-[#161616]/95 px-3 py-2.5 backdrop-blur-sm sm:px-3.5"
+          className="absolute bottom-2 right-0 flex h-[88px] w-[47.5%] items-center rounded-2xl border border-white/12 bg-[#161616]/95 px-2.5 py-2 backdrop-blur-sm sm:px-3.5"
         >
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2ECC71]/15 text-[#2ECC71]">

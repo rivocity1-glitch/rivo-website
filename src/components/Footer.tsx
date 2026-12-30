@@ -4,9 +4,11 @@ import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { INSTAGRAM_URL, SUPPORT_EMAIL } from '../lib/supabase';
 import { RivoLogo } from './RivoLogo';
+import { useAuth } from '../context/AuthContext';
 
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
+  const { isAuthenticated, loading: authLoading } = useAuth();
 
   const platformLinks = [
     [t('nav.home', 'Home'), '/'],
@@ -136,15 +138,19 @@ export const Footer: React.FC = () => {
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 </li>
-                <li className="pt-2">
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#A8E63A] transition-colors hover:text-[#2ECC71]"
-                  >
-                    {t('common.signIn', 'Sign in')}
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </li>
+                {!authLoading && (
+                  <li className="pt-2">
+                    <Link
+                      to={isAuthenticated ? '/account' : '/login'}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#A8E63A] transition-colors hover:text-[#2ECC71]"
+                    >
+                      {isAuthenticated
+                        ? t('common.myAccount', 'My account')
+                        : t('common.signIn', 'Sign in')}
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
           </div>

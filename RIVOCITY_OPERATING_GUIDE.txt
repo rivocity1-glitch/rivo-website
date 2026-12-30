@@ -1,0 +1,58 @@
+RIVOCITY WEBSITE — OPERATING GUIDE
+Repository: rivocity1-glitch/rivo-website
+Branch: main
+Purpose: Official RivoCity public website and customer marketplace.
+
+1. ROLE IN THE PLATFORM
+The website has two connected roles:
+- Public information: explain RivoCity, its city-commerce proposition, services and brand.
+- Customer marketplace: let customers authenticate and use the website shopping experience with the shared Supabase customer identity.
+
+2. ROUTES
+- / — marketplace homepage
+- /shop — active, in-stock product catalogue
+- /stores — approved store directory, subject to public SELECT/RLS access
+- /store/:id — store profile and products
+- /product/:id — product details
+- /cart — browser cart
+- /login — shared Supabase customer authentication
+- /checkout — checkout readiness and saved address selection
+- /orders and /orders/:id — customer order history/details
+- /account — customer account
+- /platform — public marketing/information homepage
+
+3. CUSTOMER MARKETPLACE JOURNEY
+- Visitor opens the public website and learns about RivoCity.
+- Customer enters the marketplace and signs in with the same Supabase customer account used by the Customer App, provided both clients point to the same project and supported auth configuration.
+- Customer browses stores and available products.
+- Customer adds items to the browser cart.
+- Customer selects a saved address and proceeds through checkout readiness checks.
+- Customer views order history and details after signing in.
+- Website actions are subject to existing backend permissions and validations.
+
+4. BACKEND BOUNDARIES
+The website uses the existing Supabase project and existing public/authenticated APIs. It is not intended to create tables, change RLS, add RPCs or use a service-role key. If a feature is blocked by existing RLS or incomplete backend validation, it must remain disabled or report the dependency; never bypass security in browser code.
+Only public Supabase URL and anon/publishable key belong in Vite browser environment variables:
+VITE_SUPABASE_URL
+VITE_SUPABASE_ANON_KEY
+Never put a service-role key in .env.local or client code.
+
+5. LOCAL DEVELOPMENT AND DEPLOYMENT
+Install dependencies: npm ci
+Copy .env.example to .env.local and set the two public variables above.
+Run locally: npm run dev
+Build: npm run build
+Lint: npm run lint
+Preview production build: npm run preview
+Deploy through the configured hosting pipeline (Cloudflare if configured for this repository). Confirm the production environment variables and route fallback behavior after deployment.
+
+6. CONTENT AND PRODUCT VISIBILITY
+Public pages should introduce the platform. Marketplace product/store visibility is governed by the website's route/auth design and Supabase policies. Do not assume hiding a route in the UI is a security boundary; backend RLS must still protect private customer/order data.
+
+7. SUPPORT
+Login mismatch: verify the website and Customer App use the same Supabase project and auth identity.
+Store/product list missing: inspect active/in-stock status, location filtering and RLS.
+Checkout unavailable: inspect address readiness and backend order/payment validation; do not claim an order was placed until confirmed by Supabase.
+Order missing: verify signed-in customer identity and order RLS.
+
+This guide is based on the current repository README and configured route/backend boundaries. Live hosting, payment capabilities and production access must be verified in their respective environments.

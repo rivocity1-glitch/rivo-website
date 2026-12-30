@@ -10,8 +10,6 @@ import {
   MapPin,
   Menu,
   Package,
-  ShoppingBag,
-  ShoppingCart,
   Store,
   Tag,
   User,
@@ -21,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useLanguage, type Language } from '../i18n/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { readCart } from '../marketplace/cart';
 import { RivoLogo } from './RivoLogo';
 
 const languageOptions: { value: Language; label: string; short: string }[] = [
@@ -50,10 +47,6 @@ const Navbar = () => {
   const [platformMenuKey, setPlatformMenuKey] = useState<string | null>(null);
   const [accountMenuKey, setAccountMenuKey] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [cartCount, setCartCount] = useState(() =>
-    readCart().reduce((sum, item) => sum + item.quantity, 0),
-  );
-
   const mobileOpen = mobileMenuKey === routeKey;
   const platformOpen = platformMenuKey === routeKey;
   const accountOpen = accountMenuKey === routeKey;
@@ -90,13 +83,6 @@ const Navbar = () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
     };
-  }, []);
-
-  useEffect(() => {
-    const updateCartCount = () =>
-      setCartCount(readCart().reduce((sum, item) => sum + item.quantity, 0));
-    window.addEventListener('rivo-cart-change', updateCartCount);
-    return () => window.removeEventListener('rivo-cart-change', updateCartCount);
   }, []);
 
   useEffect(() => {
@@ -144,24 +130,6 @@ const Navbar = () => {
       icon: Compass,
     },
     {
-      label: 'Marketplace',
-      desc: 'Browse local stores, products and categories across Baramati.',
-      to: '/marketplace',
-      icon: ShoppingBag,
-    },
-    {
-      label: 'Shop',
-      desc: 'Search active products listed by RivoCity partner stores.',
-      to: '/shop',
-      icon: ShoppingCart,
-    },
-    {
-      label: 'Stores',
-      desc: 'Explore approved local partner storefronts.',
-      to: '/stores',
-      icon: Store,
-    },
-    {
       label: t('nav.customers', 'Customers'),
       desc: t('nav.platformDesc.customers', 'Discover trusted local businesses near you.'),
       to: '/customers',
@@ -195,9 +163,6 @@ const Navbar = () => {
 
   const isPlatformActive = [
     '/explore',
-    '/marketplace',
-    '/shop',
-    '/stores',
     '/customers',
     '/vendors',
     '/riders',
@@ -373,19 +338,6 @@ const Navbar = () => {
               </select>
             </div>
 
-            <Link
-              to="/cart"
-              aria-label={`Cart, ${cartCount} items`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#E6E6E1] bg-white text-[#0D0D0D] transition-colors hover:border-[#2ECC71]"
-            >
-              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-              {cartCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2ECC71] px-1 text-[10px] font-extrabold text-[#0D0D0D]">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-
             {authLoading ? (
               <div className="h-9 w-24 animate-pulse rounded-full bg-[#F4F4F1]" aria-hidden="true" />
             ) : isAuthenticated && customer ? (
@@ -481,18 +433,6 @@ const Navbar = () => {
 
           {/* Mobile Controls */}
           <div className="flex items-center gap-2 lg:hidden">
-            <Link
-              to="/cart"
-              aria-label={`Cart, ${cartCount} items`}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#E6E6E1] bg-white text-[#0D0D0D]"
-            >
-              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-              {cartCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2ECC71] px-1 text-[10px] font-extrabold text-[#0D0D0D]">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
             <Link
               to={isAuthenticated ? '/account' : '/login'}
               aria-label={isAuthenticated ? t('common.myAccount', 'My account') : t('common.signIn', 'Sign in')}

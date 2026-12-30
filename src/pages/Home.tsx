@@ -320,7 +320,7 @@ const Home: React.FC = () => {
                 </Link>
               </motion.div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#5C5C66]">
+              <div className="mt-8 hidden flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold text-[#5C5C66] sm:flex">
                 <Link
                   to="/explore"
                   className="inline-flex items-center gap-1.5 text-[#0D0D0D] underline decoration-[#2ECC71] decoration-2 underline-offset-4 transition-colors hover:text-[#16864A]"

@@ -34,36 +34,7 @@ const Fashion = React.lazy(() => import('./pages/Fashion'));
 const VendorVerification = React.lazy(() => import('./pages/VendorVerification'));
 
 // Complete web marketplace routes (kept alongside the introductory RivoCity homepage)
-const MarketplaceHome = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.MarketplaceHomePage })),
-);
-const Shop = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.ShopPage })),
-);
-const Stores = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.StoresPage })),
-);
-const StoreDetail = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.StorePage })),
-);
-const ProductDetail = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.ProductPage })),
-);
-const Cart = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.CartPage })),
-);
-const Checkout = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.CheckoutPage })),
-);
-const MarketplaceOrders = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.OrdersPage })),
-);
-const OrderDetail = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.OrderDetailPage })),
-);
-const Addresses = React.lazy(() =>
-  import('./marketplace').then((module) => ({ default: module.AddressesPage })),
-);
+const MarketplaceComingSoon = React.lazy(() => import('./pages/MarketplaceComingSoon'));
 
 const App: React.FC = () => (
   <MotionConfig reducedMotion="user">
@@ -79,37 +50,17 @@ const App: React.FC = () => (
                 <Route path="platform" element={<Home />} />
                 <Route path="explore" element={<Explore />} />
 
-                {/* Dedicated marketplace routes */}
-                <Route path="marketplace" element={<MarketplaceHome />} />
-                <Route path="shop" element={<Shop />} />
-                <Route path="stores" element={<Stores />} />
-                <Route path="store/:id" element={<StoreDetail />} />
-                <Route path="product/:id" element={<ProductDetail />} />
-                <Route path="cart" element={<Cart />} />
-                <Route
-                  path="checkout"
-                  element={
-                    <ProtectedRoute>
-                      <Checkout />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="orders"
-                  element={
-                    <ProtectedRoute>
-                      <MarketplaceOrders />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="orders/:id"
-                  element={
-                    <ProtectedRoute>
-                      <OrderDetail />
-                    </ProtectedRoute>
-                  }
-                />
+                {/* Marketplace routes remain reserved while the public launch is prepared. */}
+                <Route path="marketplace" element={<MarketplaceComingSoon />} />
+                <Route path="shop" element={<MarketplaceComingSoon />} />
+                <Route path="stores" element={<MarketplaceComingSoon />} />
+                <Route path="store/:id" element={<MarketplaceComingSoon />} />
+                <Route path="product/:id" element={<MarketplaceComingSoon />} />
+                <Route path="cart" element={<MarketplaceComingSoon />} />
+                <Route path="checkout" element={<MarketplaceComingSoon />} />
+                <Route path="orders" element={<MarketplaceComingSoon />} />
+                <Route path="orders/:id" element={<MarketplaceComingSoon />} />
+                <Route path="account/addresses" element={<MarketplaceComingSoon />} />
 
                 {/* Shared customer authentication & password recovery */}
                 <Route path="login" element={<Login />} />

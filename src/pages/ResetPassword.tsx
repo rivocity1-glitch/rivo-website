@@ -63,6 +63,27 @@ const ResetPassword: React.FC = () => {
           return;
         }
 
+        // Supabase email templates may send either PKCE code, implicit
+        // access/refresh tokens, or a token_hash. Handle all supported formats.
+        const tokenHash = searchParams.get('token_hash') || hashParams.get('token_hash');
+        const tokenType = searchParams.get('type') || hashParams.get('type');
+        if (tokenHash && tokenType === 'recovery') {
+          const { data, error: verifyError } = await supabase!.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: 'recovery',
+          });
+          window.history.replaceState({}, '', window.location.pathname);
+          if (verifyError || !data.session) {
+            if (mounted) {
+              setError(verifyError?.message || t('auth.reset.invalidBody', 'This password reset link is invalid or has expired. Please request a new link.'));
+              setState('invalid');
+            }
+            return;
+          }
+          if (mounted) setState('ready');
+          return;
+        }
+
         const accessToken = hashParams.get('access_token');
         const refreshToken = hashParams.get('refresh_token');
         const hashType = hashParams.get('type');
@@ -87,7 +108,9 @@ const ResetPassword: React.FC = () => {
         } = await supabase!.auth.getSession();
 
         if (!mounted) return;
-        setState((prev) => (prev === 'ready' || session ? 'ready' : 'invalid'));
+        // A normal signed-in session is not proof of a password-recovery link.
+        // Only accept a recovery session established by this link or its event.
+        setState((prev) => (prev === 'ready' ? 'ready' : 'invalid'));
       } catch {
         if (mounted) setState('invalid');
       }

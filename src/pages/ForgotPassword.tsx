@@ -36,8 +36,11 @@ const ForgotPassword: React.FC = () => {
 
     setBusy(true);
     try {
+      // Always send recovery links to the production reset route. Using
+      // window.location.origin can point to a preview/custom host, causing
+      // Supabase to fall back to its configured Site URL (the homepage).
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: 'https://rivocity.com/reset-password',
       });
       if (resetError) {
         if (/rate limit|too many/i.test(resetError.message)) {
